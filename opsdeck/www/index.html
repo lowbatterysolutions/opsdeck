@@ -2219,6 +2219,21 @@ async function haSession(){
   return {url:(t.hassUrl||location.origin),token:t.access_token};
 }
 
+/* ---- Self-update: when served from Home Assistant, check for a newer copy of this page and reload into it (beats Safari's cache) ---- */
+const BUILD='1.1.2';
+function checkUpdate(){
+  if(!/^https?:/.test(location.protocol))return;
+  fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
+    const m=/const BUILD='([^']+)'/.exec(t||''); if(!m||m[1]===BUILD)return;
+    if(alerting||yellow||panelId||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))return; // not mid-task
+    let tried=''; try{tried=sessionStorage.getItem('opsdeck.upd')||''}catch(e){}
+    if(tried===m[1])return; try{sessionStorage.setItem('opsdeck.upd',m[1])}catch(e){}
+    location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash);
+  }).catch(()=>{});
+}
+setTimeout(checkUpdate,3000); setInterval(checkUpdate,30*60e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+
 /* Stardate-ish clock */
 document.getElementById('sndChip').onclick=()=>{unlockAudio();setTimeout(()=>beep('engage'),60)};
 setTimeout(updateSoundChip,0);

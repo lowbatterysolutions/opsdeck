@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.2
+- The app checks for a newer version of itself and reloads into it, so browsers and wall tablets no longer get stuck on an old copy.
+
 ## 1.1.1
 - Fix: rooms piling up on "Main Deck". Rooms not yet placed (including new Home Assistant areas) are now matched to the deck plan by name.
 - Rooms left on the old default "Main Deck" are re-sorted automatically once.
