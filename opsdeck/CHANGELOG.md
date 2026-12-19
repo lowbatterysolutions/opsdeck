@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+- Rebuilt doorbell hail: live doorbell video right in the hail (snapshots until it connects), the time of the ring, and buttons for Open channel (sound on), On screen (camera panel), Red alert and Close channel. The feed stops when the hail closes.
+- New "Test doorbell" button in Config to try the hail.
+- Cameras with no Home Assistant area now sit in "Unassigned Cameras" on the Transporter Room deck.
+
 ## 1.1.2
 - The app checks for a newer version of itself and reloads into it, so browsers and wall tablets no longer get stuck on an old copy.
 

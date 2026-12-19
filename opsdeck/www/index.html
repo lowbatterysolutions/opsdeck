@@ -293,7 +293,13 @@ html[data-size="large"] body.console .dbtn{min-height:4.6rem}
 #hail .hbox{background:#000;border-left:2.6rem solid var(--c1);border-top:1rem solid var(--c1);border-radius:2.6rem 0 0 0;width:min(40rem,100%);padding:1rem 1.2rem 1.2rem 1.4rem;animation:hailpulse 1.2s ease-in-out infinite}
 .hhead{font-size:clamp(2rem,6vw,3.4rem);color:var(--c1);font-weight:700;letter-spacing:.15em}
 .hfrom{font-size:1.4rem;color:var(--c5);margin-bottom:.6rem}
-#hail img{width:100%;aspect-ratio:16/9;object-fit:cover;border-left:.5rem solid var(--c6);margin-bottom:.8rem;background:#050505}
+#hail .hcam{position:relative;border-left:.5rem solid var(--c6);margin-bottom:.6rem;background:#050505;aspect-ratio:16/9;overflow:hidden}
+#hail .hcam img,#hail .hcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#050505}
+#hail .hcam img:not([src]){visibility:hidden}
+#hail .hnote{color:var(--c3);font-size:.85rem;margin:-.2rem 0 .7rem;text-transform:none;letter-spacing:.02em}
+#hail .htime{color:var(--c3);font-size:.9rem;float:right;margin-top:.4rem}
+#hail .hbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.45rem}
+#hail .pbtn.hot{background:var(--c1)}#hail .pbtn.red{background:#cc3333;color:#fff}
 @keyframes hailpulse{50%{border-color:var(--c4)}}
 #hail .row,#report .row,.pbox .row{display:flex;align-items:center}
 .toast{position:fixed;right:1rem;top:1rem;z-index:8;background:#000;border-left:1.4rem solid var(--c4);border-radius:1.2rem 0 0 1.2rem;padding:.6rem 1rem;display:grid;gap:.2rem;max-width:18rem;cursor:pointer;box-shadow:0 0 0 2px var(--c4)}
@@ -474,9 +480,11 @@ body.yellowing .topbar .fill::after{content:"YELLOW ALERT"}
   <div class="row" style="justify-content:flex-end;gap:.5rem"><button class="pbtn half" id="repGo">Secure now</button><button class="pbtn half ret" id="repCancel">Cancel</button></div>
 </div></div>
 <div id="hail" class="hidden" role="alertdialog" aria-live="assertive"><div class="hbox">
-  <div class="hhead" id="hailHead">Incoming hail</div><div class="hfrom" id="hailFrom">Front door</div><div class="hmsg hidden" id="hailMsg"></div>
-  <img id="hailImg" alt="Doorbell camera">
-  <div class="row" style="justify-content:flex-end;gap:.5rem"><button class="pbtn half" id="hailOpen">Open channel</button><button class="pbtn half ret" id="hailClose">Close</button></div>
+  <span class="htime" id="hailTime"></span><div class="hhead" id="hailHead">Incoming hail</div><div class="hfrom" id="hailFrom">Front door</div><div class="hmsg hidden" id="hailMsg"></div>
+  <div class="hcam" id="hailCam"><img id="hailImg" alt="Doorbell camera"><video id="hailVid" class="hidden" playsinline muted></video></div>
+  <p class="hnote" id="hailNote"></p>
+  <div class="hbtns"><button class="pbtn half hot" id="hailOpen">Open channel</button><button class="pbtn half" id="hailScreen">On screen</button>
+    <button class="pbtn half red hidden" id="hailRed">Red alert</button><button class="pbtn half ret" id="hailClose">Close channel</button></div>
 </div></div>
 <div id="panel" class="hidden"><div class="pbox" id="panelBox" role="dialog" aria-modal="true"></div></div>
 <div id="modal" class="modal hidden"><div class="box" id="modalBox"></div></div>
@@ -713,7 +721,7 @@ const HA={
     const [dom]=s.entity_id.split('.');const a=s.attributes||{};const name=a.friendly_name||s.entity_id;
     const info=(HA.ent||{})[s.entity_id];
     if(info&&info.skip)return null;
-    const byType={water_heater:'Hot Water',light:'Lights',switch:'Switches',climate:'Climate',sensor:'Sensors',lock:'Security',cover:'Covers'}[dom];
+    const byType={water_heater:'Hot Water',light:'Lights',switch:'Switches',climate:'Climate',sensor:'Sensors',lock:'Security',cover:'Covers',camera:'Cameras'}[dom]||'Devices';
     const base={id:s.entity_id,name,group:info?info.name:'Unassigned '+byType,floor:info?info.floor:null,plat:(HA.plat||{})[s.entity_id]||null};
     if(dom==='light'){const cm=a.supported_color_modes||[];
       return{...base,kind:'light',on:s.state==='on',level:a.brightness?Math.round(a.brightness/2.55):(s.state==='on'?100:0),
@@ -1027,7 +1035,7 @@ const ENT_D_MATCH=[
   ['arboretum',/garden|patio|\byard|outside|outdoor|terrace|conservatory|greenhouse/i],
   ['shuttle',/garage|drive|\bcars?\b|\bev\b|parking|carport/i],
   ['quarters',/bed|nursery|guest|\bkids?\b|child|dressing|\bloft\b/i],
-  ['transporter',/hall|porch|entr|front|landing|stair|\bdoor|security|doorbell|ring/i],
+  ['transporter',/hall|porch|entr|front|landing|stair|\bdoor|security|doorbell|ring|camera/i],
   ['tenfwd',/kitchen|dining|diner|\bbar\b|breakfast|pantry/i],
   ['holodeck',/lounge|living|sitting|family|\btv\b|media|cinema|\bgames?\b|play|\bsnug\b|\bden\b/i],
   ['engineering',/engine|machine|mechanical|utility|energy|heating|hot water|solar|battery|boiler|\bplant\b|laundry|cellar|basement|attic|server|network|unassigned/i],
@@ -1362,15 +1370,34 @@ function incoming(kind,label,camId,msg,title){
     if(camId){t.querySelector('img').src=camSrc(devices.find(d=>d.id===camId))||''; t.onclick=()=>{t.remove();openPanel(camId)}}
     document.body.appendChild(t); setTimeout(()=>t.remove(),9000); return;
   }
-  const H=$('#hail'); H.classList.remove('hidden'); clearTimeout(hailTimer);
+  showHail({label,camId,msg,title,ding:kind==='ding'});
+}
+/* The hail screen: caller, live doorbell video (snapshots until the live feed connects), and what to do about it */
+function closeHail(){ const H=$('#hail'); if(H.classList.contains('hidden'))return; H.classList.add('hidden'); clearTimeout(hailTimer);
+  if(hailLive){ stopCam(); hailLive=false } const v=$('#hailVid'); v.classList.add('hidden'); try{v.pause();v.srcObject=null;v.removeAttribute('src')}catch(e){} }
+let hailLive=false;
+function showHail({label,camId,msg,title,ding}){
+  const H=$('#hail'), wasOpen=!H.classList.contains('hidden'); clearTimeout(hailTimer);
+  H.classList.remove('hidden');
   $('#hailFrom').textContent=label; $('#hailHead').textContent=title||'Incoming hail';
+  $('#hailTime').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
   const M=$('#hailMsg'); M.classList.toggle('hidden',!msg); M.textContent=msg?String(msg).slice(0,280):'';
-  const img=$('#hailImg'); img.classList.toggle('hidden',!camId); if(camId)img.src=camSrc(devices.find(d=>d.id===camId));
-  $('#hailOpen').classList.toggle('hidden',!camId);
-  $('#hailOpen').onclick=()=>{beep('panel');H.classList.add('hidden');if(camId){const c=devices.find(x=>x.id===camId);view='dash';group='ALL';selDeck=c?deckOf(c.group):null;render();openPanel(camId)}};
-  $('#hailClose').onclick=()=>{beep('close');H.classList.add('hidden')};
+  const cam=camId&&devices.find(d=>d.id===camId), C=$('#hailCam'), img=$('#hailImg'), vid=$('#hailVid'), note=$('#hailNote');
+  C.classList.toggle('hidden',!cam); note.textContent='';
+  if(cam&&!(wasOpen&&hailLive)){
+    img.classList.remove('hidden'); const src=camSrc(cam); if(src)img.src=src; else img.removeAttribute('src');
+    if(adapter===HA&&cfg.camAutoLive!==false){ hailLive=true; goLive(cam.id,vid,note) }
+    else { note.textContent=adapter===HA?'Snapshot · press On screen for the camera panel':'Demo: snapshots only'; startSnapshots(img,cam.id,3000); hailLive=true }
+  }
+  $('#hailOpen').classList.toggle('hidden',!cam);
+  $('#hailOpen').onclick=()=>{ beep('panel'); vid.muted=false; vid.play&&vid.play().catch(()=>{}); note.textContent='Channel open · sound on'; clearTimeout(hailTimer) };
+  $('#hailScreen').classList.toggle('hidden',!cam);
+  $('#hailScreen').onclick=()=>{ beep('panel'); closeHail(); if(cam){view='dash';group='ALL';selDeck=deckOf(cam.group);render();openPanel(cam.id)} };
+  $('#hailRed').classList.toggle('hidden',alerting||!ding);
+  $('#hailRed').onclick=()=>{ setAlert(true); $('#hailRed').classList.add('hidden') };
+  $('#hailClose').onclick=()=>{ beep('close'); closeHail() };
   beep('hail'); if(!custom.hail)setTimeout(()=>{if(!H.classList.contains('hidden'))beep('hail')},2200);
-  hailTimer=setTimeout(()=>H.classList.add('hidden'),60000);
+  hailTimer=setTimeout(closeHail,90000);
 }
 
 /* Hails sent from Home Assistant (e.g. an iPhone Shortcut when a message arrives).
@@ -2008,7 +2035,7 @@ function renderCfg(){
       ${adapter===HA&&(HA.todos||[]).length>1?`<p class="note">Replicator orders use this list:</p><select id="cRep">${HA.todos.map(t=>`<option value="${esc(t.id)}" ${repListId()===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>`:''}
       <p class="note">Press 🎙 Computer and speak, e.g. "add milk to the shopping list", "turn off the kitchen lights", "red alert". Other requests go to Home Assistant's Assist.${window.isSecureContext?'':' This page isn\'t on a secure (https) address, so the browser may block the microphone — you can still type commands.'}</p></div>
     <div><p class="note">Hails from Home Assistant</p>
-      <button class="pill" id="cHail">Send test hail</button>
+      <button class="pill" id="cHail">Send test hail</button> <button class="pill" id="cDing">Test doorbell</button>
       <p class="note">${adapter===HA?'Sends a test "lcars_hail" event through Home Assistant — every screen running the app shows it.':'Shows a sample hail here (connect to Home Assistant to test the real route).'}</p></div>
     <div><p class="note">Wall panel</p><button class="pill ${cfg.keepAwake?'on':''}" id="cWake">Keep screen awake: ${cfg.keepAwake?'On':'Off'}</button>
       <p class="note">${'wakeLock' in navigator?'Stops this screen going to sleep while the app is open (use on a wall tablet; it uses more battery).':'This browser can\'t keep the screen awake — use the tablet\'s own settings or a kiosk app.'}</p></div>
@@ -2094,6 +2121,7 @@ function renderCfg(){
   $('#main').querySelectorAll('[data-shs]').forEach(b=>b.onclick=()=>{const id=b.dataset.shs,s=cfg.shore.sockets;cfg.shore.sockets=s.includes(id)?s.filter(x=>x!==id):[...s,id];saveCfg();beep('tap');renderCfg()});
   $('#cHail').onclick=()=>{ const data={from:'Test',message:'This is a test hail from the LCARS app.',title:'Incoming hail'};
     if(adapter===HA){ HA.send({type:'fire_event',event_type:'lcars_hail',event_data:data}) } else hailFromHA(data) };
+  $('#cDing').onclick=()=>{ const c=devices.find(d=>d.kind==='camera'); incoming('ding',c?nm(c):'Front door',c&&c.id) };
   $('#cVR').onclick=()=>{cfg.voiceReply=cfg.voiceReply===false;saveCfg();beep('tap');renderCfg()};
   if($('#cRep'))$('#cRep').onchange=e=>{cfg.repList=e.target.value;saveCfg();repItems=null;beep('tap')};
   $('#cWake').onclick=()=>{cfg.keepAwake=!cfg.keepAwake;saveCfg();beep('tap');applyWake();renderCfg()};
@@ -2220,7 +2248,7 @@ async function haSession(){
 }
 
 /* ---- Self-update: when served from Home Assistant, check for a newer copy of this page and reload into it (beats Safari's cache) ---- */
-const BUILD='1.1.2';
+const BUILD='1.2.0';
 function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
@@ -2241,7 +2269,7 @@ const tickClock=()=>{const n=new Date(),y=n.getFullYear(),s=(n-new Date(y,0,1))/
   $('#clock').textContent='Stardate '+(1000*(y-2000)+1000*s).toFixed(1)+' · '+n.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})};
 tickClock();setInterval(tickClock,1000);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#report').classList.contains('hidden')){clearInterval(shoreTimer);$('#report').classList.add('hidden');return}
-if(e.key==='Escape'){if(!$('#hail').classList.contains('hidden'))$('#hail').classList.add('hidden');else if(panelId)closePanel();else if(alerting)setAlert(false)}});
+if(e.key==='Escape'){if(!$('#hail').classList.contains('hidden'))closeHail();else if(panelId)closePanel();else if(alerting)setAlert(false)}});
 document.getElementById('panel').addEventListener('click',e=>{if(e.target.id==='panel'){beep('close');closePanel()}});
 render();
 (async()=>{ // sign in automatically: inside Home Assistant use its own login, otherwise a remembered token
