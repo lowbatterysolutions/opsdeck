@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+- Fix: rooms piling up on "Main Deck". Rooms not yet placed (including new Home Assistant areas) are now matched to the deck plan by name.
+- Rooms left on the old default "Main Deck" are re-sorted automatically once.
+- Apply Enterprise-D deck plan now keeps unmatched rooms on the deck you gave them.
+
 ## 1.1.0
 - Commands moved onto the decks: Engage, Shore Leave and Ship's Log on the Main Bridge; Edit, Config and Disconnect in Main Engineering; Red and Yellow Alert in Tactical.
 - The side bar is now just Tactical, Computer, Comms and the decks. Stand Down, Done editing and End Shore Leave appear there while active.

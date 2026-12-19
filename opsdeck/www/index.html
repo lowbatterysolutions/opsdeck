@@ -1033,10 +1033,16 @@ const ENT_D_MATCH=[
   ['engineering',/engine|machine|mechanical|utility|energy|heating|hot water|solar|battery|boiler|\bplant\b|laundry|cellar|basement|attic|server|network|unassigned/i],
 ];
 function entDeckFor(room){for(const [k,re] of ENT_D_MATCH)if(re.test(room))return ENT_D[k];return null}
-function autoLayout(){ if(adapter!==HA)return; const lay=L(); if(lay.useFloors||lay.entd||lay.decks.length||Object.keys(lay.roomDeck).length)return; applyEntD() }
+function autoLayout(){ if(adapter!==HA)return; const lay=L(); if(lay.useFloors)return;
+  // one-off clean-up: rooms parked on the old default "Main Deck" go back to keyword matching on the deck plan
+  if(lay.entd){ if(!lay.mdFix){ for(const r in lay.roomDeck) if(lay.roomDeck[r]===DEFAULT_DECK) delete lay.roomDeck[r];
+      lay.decks=lay.decks.filter(d=>d!==DEFAULT_DECK); lay.mdFix=1; saveCfg() } return }
+  // no layout yet, or one where everything sits on "Main Deck" (frozen from an older default): apply the deck plan
+  const custom=lay.decks.some(d=>d!==DEFAULT_DECK)||Object.values(lay.roomDeck).some(d=>d!==DEFAULT_DECK);
+  if(!custom){ applyEntD(); lay.mdFix=1; saveCfg() } }
 function applyEntD(){
   pinDecks(); const lay=L(), unmatched=[];
-  for(const r of groups()){const d=entDeckFor(r); if(d)lay.roomDeck[r]=d; else {lay.roomDeck[r]=ENT_D.quarters; unmatched.push(r)}}
+  for(const r of groups()){const d=entDeckFor(r), cur=lay.roomDeck[r]; if(d)lay.roomDeck[r]=d; else {lay.roomDeck[r]=(cur&&cur!==DEFAULT_DECK)?cur:ENT_D.quarters; unmatched.push(r)}}
   // the whole ship is shown, even decks with no rooms yet
   lay.decks=[...ENT_D_ORDER.map(k=>ENT_D[k]), ...lay.decks.filter(d=>!Object.values(ENT_D).includes(d)&&d!==DEFAULT_DECK&&roomsIn(d).length)];
   lay.entd=true; saveCfg(); return unmatched;
@@ -1046,9 +1052,11 @@ function L(){const k=adapter===HA?'ha':'demo';cfg.lay=cfg.lay||{};return cfg.lay
 // Any "Engine Room" / "Engineering" style deck is folded into Deck 36 · Main Engineering
 function normDeck(n){return n&&n!==ENT_D.engineering&&/engine/i.test(n)?ENT_D.engineering:n}
 function deckOf(room){
-  if(L().roomDeck[room])return normDeck(L().roomDeck[room]);
+  const lay=L(); if(lay.roomDeck[room])return normDeck(lay.roomDeck[room]);
+  // rooms not placed yet (e.g. new Home Assistant areas): match by name on the deck plan, otherwise use the HA floor
+  if(lay.entd)return entDeckFor(room)||ENT_D.quarters;
   const d=devices.find(x=>x.group===room&&x.floor); if(d)return normDeck(d.floor);
-  return L().entd?ENT_D.quarters:(L().decks[0]||DEFAULT_DECK);
+  return lay.decks[0]||DEFAULT_DECK;
 }
 function deckList(){
   const used=[...new Set(groups().map(deckOf))];
@@ -2109,7 +2117,7 @@ function renderCfg(){
   M.querySelectorAll('[data-ddel]').forEach(b=>b.onclick=()=>{pinDecks();const i=+b.dataset.ddel,gone=L().decks[i];L().decks.splice(i,1);
     for(const r in L().roomDeck)if(L().roomDeck[r]===gone)L().roomDeck[r]=L().decks[0];if(selDeck===gone)selDeck=null;beep('off');saveCfg();render()});
   $('#dEnt').onclick=()=>{L().useFloors=false;const un=applyEntD();beep('engage');render();
-    if(un.length)$('#dMsg').textContent='Deck plan applied. Not matched (left where they were): '+un.join(', ')+'. Use the drop-downs below to place them.';
+    if(un.length)$('#dMsg').textContent='Deck plan applied. Not matched (kept on their deck, or Crew Quarters): '+un.join(', ')+'. Use the drop-downs below to place them.';
     else $('#dMsg').textContent='Deck plan applied to every room.'};
   if($('#dHA'))$('#dHA').onclick=()=>{const k='ha';cfg.lay[k]={decks:[],roomDeck:{},order:L().order,energy:L().energy,useFloors:true,entd:false};saveCfg();beep('panel');render()};
   $('#dAdd').onclick=()=>{pinDecks();ask('New deck name','Deck '+(L().decks.length+1),v=>{if(!v)return;if(!L().decks.includes(v))L().decks.push(v);beep('on');saveCfg();render()})};
