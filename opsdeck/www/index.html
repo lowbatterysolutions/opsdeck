@@ -1,0 +1,2207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OpsDeck</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OpsDeck">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128' %3E%3Crect  rx='28' fill='%230b0b14'/%3E%3Crect x='6' y='6' width='116' height='116' rx='23' fill='none' stroke='%232a2a44' stroke-width='3'/%3E%3Crect x='22' y='30' width='84' height='18' rx='9' fill='%23ffaa33'/%3E%3Crect x='22' y='55' width='54' height='18' rx='9' fill='%23b08ee0'/%3E%3Ccircle cx='97' cy='64' r='9' fill='%2366ccff'/%3E%3Crect x='22' y='80' width='34' height='18' rx='9' fill='%2366ccff'/%3E%3Crect x='62' y='80' width='44' height='18' rx='9' fill='%23ff7755'/%3E%3C/svg%3E"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128' %3E%3Crect  rx='28' fill='%230b0b14'/%3E%3Crect x='6' y='6' width='116' height='116' rx='23' fill='none' stroke='%232a2a44' stroke-width='3'/%3E%3Crect x='22' y='30' width='84' height='18' rx='9' fill='%23ffaa33'/%3E%3Crect x='22' y='55' width='54' height='18' rx='9' fill='%23b08ee0'/%3E%3Ccircle cx='97' cy='64' r='9' fill='%2366ccff'/%3E%3Crect x='22' y='80' width='34' height='18' rx='9' fill='%2366ccff'/%3E%3Crect x='62' y='80' width='44' height='18' rx='9' fill='%23ff7755'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --c1:#ff9900; --c2:#cc99cc; --c3:#9999ff; --c4:#ff9966; --c5:#ffcc99; --c6:#6688cc;
+  --bg:#000; --txt:#ff9900; --off:#333; --r:2.2rem;
+}
+body.theme-blue{--c1:#99ccff;--c2:#6688cc;--c3:#cc99cc;--c4:#5577aa;--c5:#aaccee;--c6:#ff9966;--txt:#99ccff}
+body.theme-red{--c1:#cc4444;--c2:#ff7766;--c3:#992222;--c4:#ff5555;--c5:#ffaa99;--c6:#cc6666;--txt:#ff7766}
+body.theme-gold{--c1:#ffaa00;--c2:#cc8800;--c3:#ffcc66;--c4:#dd9933;--c5:#ffe0a0;--c6:#996600;--txt:#ffcc66}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+html{font-size:clamp(14px, calc(8px + .6vw), 24px)}
+html[data-size="compact"]{font-size:clamp(12px, calc(7px + .42vw), 18px)}
+html[data-size="large"]{font-size:clamp(15px, calc(9px + .7vw), 26px)}
+body{background:var(--bg);color:var(--txt);font-family:Antonio,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.06em;overflow-x:hidden}
+button{font:inherit;text-transform:inherit;letter-spacing:inherit;border:0;cursor:pointer;color:#000}
+input,select{font:inherit;background:#111;color:var(--c5);border:2px solid var(--c3);border-radius:1rem;padding:.4rem .8rem;width:100%;text-transform:none}
+.hidden{display:none!important}
+
+/* ---------- Frame ---------- */
+.frame{display:grid;grid-template-columns:9rem 1fr;grid-template-rows:auto minmax(0,1fr) auto;height:100vh;height:100dvh;gap:0 .4rem;
+  padding:max(.6rem,env(safe-area-inset-top)) max(.6rem,env(safe-area-inset-right)) max(.6rem,env(safe-area-inset-bottom)) max(.6rem,env(safe-area-inset-left))}
+.elbow-top{grid-column:1;grid-row:1;background:var(--c1);border-radius:var(--r) 0 0 0;height:5.5rem;position:relative}
+.elbow-top::after{content:"";position:absolute;right:-.4rem;bottom:0;width:2.4rem;height:1.6rem;background:var(--bg);border-top-left-radius:1.4rem;}
+.topbar{grid-column:2;grid-row:1;display:flex;align-items:flex-start;gap:.4rem;padding-left:0}
+.topbar .bar{height:1.6rem;margin-top:3.9rem;border-radius:0}
+.topbar .fill{flex:1;background:var(--c2)}
+.topbar .cap{width:2.4rem;background:var(--c3);border-radius:0 1rem 1rem 0}
+.title{position:absolute;right:1.2rem;top:.7rem;font-size:2.4rem;font-weight:700;color:var(--txt);text-align:right;line-height:1}
+.title small{display:block;font-size:.9rem;color:var(--c5);font-weight:400}
+.side{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:.4rem;padding-top:.4rem;overflow-y:auto;min-height:0;scrollbar-width:none}
+.side::-webkit-scrollbar{display:none}
+.side .btn{background:var(--c3);text-align:right;padding:1.6rem .6rem .3rem;font-size:1rem;min-height:3.2rem}
+.side .btn.on{background:var(--c1)}
+.side .btn:hover{filter:brightness(1.2)}
+.side .spacer{flex:1;background:var(--c2);min-height:1rem}
+.side .btn.alt{background:var(--c4)}
+.side .btn.danger{background:#cc4444}
+.elbow-bot{grid-column:1;grid-row:3;background:var(--c2);border-radius:0 0 0 var(--r);height:3rem;margin-top:.4rem;position:relative}
+.botbar{grid-column:2;grid-row:3;display:flex;gap:.4rem;align-items:flex-end;margin-top:.4rem}
+.botbar span{height:1.2rem;display:block}
+main{grid-column:2;grid-row:2;padding:1rem .4rem 1rem 1.2rem;overflow:auto;min-height:0}
+
+/* ---------- Content ---------- */
+h2{color:var(--c1);font-size:1.6rem;margin:.6rem 0 .8rem;display:flex;align-items:center;gap:.8rem}
+h2::after{content:"";flex:1;height:.5rem;background:var(--c6);border-radius:.25rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.6rem;margin-bottom:1.2rem}
+.tile{border-radius:var(--r);background:#111;border-left:2.2rem solid var(--off);padding:.7rem 1rem;min-height:5.4rem;display:flex;flex-direction:column;justify-content:space-between;position:relative;transition:border-color .2s}
+.tile.active{border-left-color:var(--c1)}
+.tile .nm{color:var(--c5);font-size:1.15rem}
+.tile .st{color:var(--c3);font-size:.9rem}
+.tile .row{display:flex;gap:.4rem;align-items:center;margin-top:.4rem}
+.pill{background:var(--c3);border-radius:1rem;padding:.2rem .9rem;font-size:.9rem}
+.pill.on{background:var(--c1)}
+.pill.sm{padding:.1rem .6rem}
+input[type=range]{accent-color:var(--c1);border:0;padding:0;background:none;flex:1}
+.big{font-size:2rem;color:var(--c1);line-height:1}
+.tile .edit{position:absolute;top:.4rem;right:.6rem;display:none;gap:.3rem}
+body.editing .tile .edit{display:flex}
+body.editing .tile.hid{opacity:.35}
+.tile.hid{display:none}
+body.editing .tile.hid{display:flex}
+
+/* ---------- Login ---------- */
+.login{max-width:44rem}
+.providers{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:.5rem;margin:1rem 0}
+.prov{background:var(--c3);border-radius:1.4rem;padding:.8rem 1rem;text-align:left}
+.prov.sel{background:var(--c1)}
+.prov small{display:block;font-size:.75rem;opacity:.75}
+.prov.soon{background:#444;color:#999}
+.form{display:grid;gap:.6rem;margin:1rem 0}
+.form label{color:var(--c5);font-size:.9rem}
+.note{color:var(--c3);font-size:.85rem;text-transform:none;letter-spacing:.02em;line-height:1.4;margin:.4rem 0}
+.go{background:var(--c1);border-radius:1.4rem;padding:.6rem 2rem;font-size:1.2rem}
+.err{color:#ff5555;text-transform:none}
+
+/* ---------- Config ---------- */
+.cfg{display:grid;gap:1rem;max-width:44rem}
+.swatches{display:flex;gap:.5rem;flex-wrap:wrap}
+.sw{border-radius:1.2rem;padding:.4rem 1rem}
+.sndt{width:100%;border-collapse:separate;border-spacing:0 .25rem;margin:.5rem 0;font-size:.9rem}
+.sndt th{text-align:left;color:var(--c3);font-weight:400;letter-spacing:.05em;padding:0 .5rem;font-size:.75rem;text-transform:uppercase}
+.sndt td{background:#111;padding:.35rem .5rem;color:var(--c5);vertical-align:middle}
+.sndt td:first-child{border-radius:1rem 0 0 1rem;padding-left:1rem}.sndt td:last-child{border-radius:0 1rem 1rem 0}
+.sndt td.tng{color:#99a;font-size:.8rem}.sndt td.act{white-space:nowrap;text-align:right}.sndt td.act .pill{margin:0 0 0 .2rem}
+.sndt tr.dim td{opacity:.55}.sndt select{max-width:100%}
+.spbox{border:2px solid var(--c3);border-radius:1rem;padding:.6rem;margin:.5rem 0}
+.sndt td b{word-break:break-all}
+@media (max-width:600px){.sndt td.tng,.sndt th:nth-child(2){display:none}
+  .sndt thead{display:none}.sndt,.sndt tbody{display:block}
+  .sndt tr{display:grid;grid-template-columns:1fr 1fr;background:#111;border-radius:1rem;margin-bottom:.3rem;padding:.2rem .3rem .2rem .8rem;align-items:center}
+  .sndt td{background:none;padding:.2rem;border-radius:0!important}.sndt td b{font-size:.75rem}
+  .sndt td{min-width:0;word-break:break-word}.sndt select{width:100%}.spbox .sndt tr{grid-template-columns:1fr 1.2fr}
+  .sndt td.act{grid-column:1/-1;text-align:left}.sndt td.act .pill{margin:0 .25rem 0 0}}
+.ord{display:flex;justify-content:space-between;align-items:center;background:#111;border-radius:1rem;padding:.3rem .3rem .3rem 1rem;margin-bottom:.3rem;color:var(--c5)}
+
+/* ---------- Modal ---------- */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;z-index:9}
+.modal .box{background:#000;border:.5rem solid var(--c2);border-radius:var(--r);padding:1.4rem;width:min(26rem,90vw);display:grid;gap:.8rem}
+
+
+
+/* ---------- Vertical LCARS sliders (TNG: block on a line) ---------- */
+.vs{--p:.5;--kh:1.5rem;position:relative;width:3rem;cursor:ns-resize;touch-action:none;user-select:none;outline:none}
+.vs .cap{position:absolute;left:.55rem;right:.55rem;height:.45rem;background:var(--c2)}
+.vs .cap.t{top:0;border-radius:.6rem .6rem 0 0}
+.vs .cap.b{bottom:0;border-radius:0 0 .6rem .6rem}
+.vs .line{position:absolute;left:calc(50% - 2px);width:4px;top:.65rem;bottom:.65rem;background:var(--c6)}
+.vs .fill{position:absolute;left:calc(50% - 2px);width:4px;bottom:.65rem;background:var(--c1);
+  height:calc((100% - 1.3rem - var(--kh)) * var(--p) + var(--kh) / 2)}
+.vs .tick{position:absolute;width:.45rem;height:2px;background:var(--c3);
+  bottom:calc(.65rem + var(--kh)/2 + (100% - 1.3rem - var(--kh)) * var(--t))}
+.vs .tick.l{left:.2rem}.vs .tick.r{right:.2rem}
+.vs .knob{position:absolute;left:0;right:0;height:var(--kh);background:var(--c1);border-radius:.2rem;
+  bottom:calc(.65rem + (100% - 1.3rem - var(--kh)) * var(--p));display:flex;align-items:center;justify-content:center;
+  color:#000;font-size:.8rem;font-weight:700;letter-spacing:.04em;pointer-events:none}
+.vs:focus-visible .knob,.vs.drag .knob{background:var(--c5)}
+.tile.has-vs{padding-right:4.4rem;min-height:9rem}
+.tile.has-vs .vs{position:absolute;right:.8rem;top:.7rem;bottom:.7rem}
+body.editing .tile.has-vs .edit{right:4.4rem}
+.vs.tall{height:9rem}
+.cfg .row{display:flex;gap:1rem;align-items:flex-end}
+label.pill{color:#000}
+
+.side .btn.engage{background:var(--c5);font-weight:700;min-height:4rem}
+.side .btn.engage.on{background:var(--c1);animation:pulse 1.6s ease-in-out infinite}
+.eopts{display:grid;gap:.6rem;background:#111;border-radius:1.4rem;padding:1rem}
+
+/* ---------- Device buttons + control panel ---------- */
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr));gap:.45rem;margin-bottom:1.2rem}
+.dbtn{border-radius:1.5rem;background:var(--c3);color:#000;min-height:4.4rem;padding:.5rem 1.1rem .45rem;
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;text-align:right;position:relative}
+.dbtn .dn{font-size:1.05rem;line-height:1.1}
+.dbtn .ds{font-size:.78rem;opacity:.75;margin-top:.15rem}
+.dbtn.on{background:var(--c1)}
+.dbtn.sensor{background:var(--c2)}
+.dbtn.climate{background:var(--c4)}
+.dbtn .big{position:absolute;left:1rem;top:.45rem;font-size:1.5rem;color:#000}
+.dbtn:hover{filter:brightness(1.15)}
+.dbtn.grp{grid-column:span 2;min-height:4.4rem;border-radius:1.5rem 1.5rem 1.5rem 1.5rem}
+.dbtn.grp .gl{position:absolute;left:1.1rem;top:.5rem;font-size:.75rem;opacity:.7}
+.dbtn.grp .cdot{top:auto;bottom:.6rem}
+.dbtn.hasbig{padding-top:2.3rem}
+.dbtn.hid{display:none}
+body.editing .dbtn.hid{display:flex;opacity:.35}
+#panel{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:7;padding:1rem}
+.pbox{background:#000;border-left:2.4rem solid var(--c2);border-top:1rem solid var(--c2);border-bottom:.6rem solid var(--c6);
+  border-radius:2.4rem 0 0 1.4rem;width:min(30rem,100%);max-height:92vh;overflow:auto;padding:1rem 1.2rem 1.2rem 1.4rem}
+.pbox h2{margin-top:0}
+.pctl{display:flex;gap:1.2rem;align-items:stretch;margin:.6rem 0 1rem}
+.pbtns{display:flex;flex-direction:column;gap:.45rem;flex:1}
+.pbtn{border-radius:1.4rem;background:var(--c3);min-height:3.4rem;padding:.4rem 1rem;text-align:right;font-size:1.1rem;
+  display:flex;align-items:flex-end;justify-content:flex-end}
+.pbtn.on{background:var(--c1)}
+.pbtn.ret{background:var(--c4)}
+.pbtn.half{min-height:2.6rem;font-size:.95rem}
+.vs.panel{height:13rem;width:3.6rem;--kh:1.8rem}
+.vs.panel .knob{font-size:.95rem}
+.readout{font-size:3.2rem;color:var(--c1);line-height:1}
+.readout small{font-size:1.1rem;color:var(--c3);margin-left:.4rem}
+.pfoot{display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end}
+.side .btn.deck{background:var(--dc,var(--c6))}
+.side .btn.deck.on{background:var(--c1);box-shadow:inset .35rem 0 0 #fff8}
+.side .btn.sub{background:var(--c5);margin-left:1.2rem;min-height:2.4rem;padding-top:.8rem;font-size:.85rem;border-radius:0 0 0 1rem}
+.side .btn.sub.on{background:var(--c1)}
+.deckbar{display:flex;align-items:center;gap:.5rem;margin:1rem 0 .2rem}
+.deckbar::before{content:"";width:2.2rem;height:2rem;background:var(--dc,var(--c2));border-radius:1rem 0 0 1rem}
+.deckbar span{background:var(--dc,var(--c2));color:#000;padding:.25rem 1.2rem .1rem;font-size:1.15rem;font-weight:700;height:2rem;display:flex;align-items:flex-end}
+.deckbar::after{content:"";flex:1;height:2rem;background:var(--dc,var(--c2));border-radius:0 1rem 1rem 0;opacity:.45}
+main>.deckbar:first-child,main>.note+.deckbar{margin-top:0}
+.deckrow{display:flex;justify-content:space-between;align-items:center;gap:.5rem;background:#111;border-radius:1rem;padding:.3rem .3rem .3rem 1rem;margin-bottom:.3rem;color:var(--c5)}
+.deckrow select{width:auto;padding:.15rem .6rem;border-radius:.8rem;font-size:.9rem;text-transform:uppercase}
+.side .sscroll{display:flex;flex-direction:column;gap:.4rem;overflow-y:auto;flex:1;min-height:0;scrollbar-width:none}
+.side .sscroll::-webkit-scrollbar{display:none}
+.side .sfix{display:flex;flex-direction:column;gap:.4rem}
+.side .btn{flex-shrink:0;line-height:1.1}
+.side .btn .dno{display:block;font-size:.7em;opacity:.7}
+.side .btn.deck{padding-top:.9rem}
+.side .btn.deck.empty{opacity:.55}
+.side .btn.tactic{background:#cc6666}.side .btn.comms{background:var(--c3)}
+.side .btn.tactic.on,.side .btn.comms.on{background:var(--c1)}
+.pbox.wide{width:min(44rem,100%)}
+.ranges{display:flex;gap:.3rem;margin-left:auto}
+.chartbox{background:#050505;border-left:.5rem solid var(--c6);border-radius:0 0 0 1rem;padding:.6rem .6rem .4rem;margin:.4rem 0 1rem}
+.chart{width:100%;height:auto;display:block}
+.chart .ax{font-family:Antonio,"Arial Narrow",sans-serif;font-size:12px;fill:var(--c3);letter-spacing:.05em}
+.legend{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.8rem;color:var(--c5);margin-top:.2rem}
+.legend i{display:inline-block;width:1.4rem;height:.55rem;border-radius:.3rem;margin-right:.4rem;vertical-align:middle}
+.psys{margin:.2rem 0 1rem}
+.pshead{display:flex;align-items:center;gap:.5rem;margin:.6rem 0 .5rem}
+.pshead span{color:var(--c1);font-size:1.5rem;font-weight:700}
+.pshead i{flex:1;height:.5rem;background:var(--c6);border-radius:.25rem}
+.pshead b{color:var(--c5);font-weight:400;font-size:.9rem}
+.psgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.45rem}
+.psread{background:#111;border-left:1.6rem solid var(--c2);border-radius:1.3rem 0 0 1.3rem;padding:.5rem .9rem;display:flex;flex-direction:column;align-items:flex-start;text-align:left;color:var(--c5)}
+.psread:first-child{border-left-color:var(--c1)}
+.psread .pl{font-size:.85rem;color:var(--c3)}
+.psread .pv{font-size:2.2rem;color:var(--c1);line-height:1.05}
+.psread .pv small{font-size:.9rem;color:var(--c3);margin-left:.3rem}
+.psread .ps{font-size:.75rem;opacity:.75}
+.psread:hover{filter:brightness(1.2)}
+.psgrid.day .psread{border-left-color:var(--c4)}
+.psgrid.day .psread .pv{font-size:1.8rem}
+.fcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.6rem,1fr));gap:.4rem}
+.fcday{background:#111;border-radius:0 0 1.2rem 1.2rem;border-top:.55rem solid var(--c6);padding:.45rem .7rem .6rem;color:var(--c5);display:flex;flex-direction:column;gap:.15rem;min-height:8.4rem}
+.fcday.r3{border-top-color:var(--c1)}.fcday.r2{border-top-color:var(--c5)}.fcday.r1{border-top-color:var(--c3)}.fcday.best{box-shadow:inset 0 0 0 2px var(--c1)}
+.fcday .fd{font-size:.95rem;color:var(--c3)}.fcday .fh{font-size:2rem;color:var(--c1);line-height:1}.fcday .fh small{font-size:.8rem;color:var(--c3);margin-left:.2rem}
+.fcday .fb{height:.45rem;background:#222;border-radius:.25rem;overflow:hidden}.fcday .fb i{display:block;height:100%;background:var(--c1)}
+.fcday .fr{font-size:.8rem}.fcday .fw{font-size:.75rem;opacity:.8}
+.fcsum{color:var(--c5);font-size:.95rem;margin:.1rem 0 .5rem;text-transform:none;letter-spacing:.02em}
+.lev{display:grid;grid-template-columns:5.2rem 1fr auto;gap:.6rem;align-items:center;background:#111;border-left:1.4rem solid var(--ec,var(--c3));border-radius:1.2rem 0 0 1.2rem;padding:.35rem .8rem;margin-bottom:.3rem;color:var(--c5)}
+.lev.big{padding:.6rem .9rem}.lev.big .ls{font-size:1.35rem}
+.lev .lt{color:var(--c1);font-size:1.05rem}.lev .ls{font-size:1.1rem;line-height:1.15}.lev .ls small{display:block;font-size:.75rem;color:var(--c3)}
+.lev .lc{font-size:.75rem;color:var(--c3)}
+.lday{margin-bottom:.7rem}.lhd{display:flex;align-items:center;gap:.5rem;margin:.2rem 0 .35rem}.lhd span{color:var(--c3);font-size:1.15rem}
+.lday.today .lhd span{color:var(--c1);font-weight:700}.lhd i{flex:1;height:.35rem;background:var(--c6);border-radius:.2rem;opacity:.6}
+.lhd b{font-weight:400;font-size:.9rem;color:var(--c3)}.lhd b.sunny{color:#000;background:var(--c1);border-radius:1rem;padding:.05rem .7rem}
+.lempty{margin:0 0 0 1.6rem!important}.logadd{margin-bottom:1rem}.logadd input{max-width:100%}
+.side .btn.logb{background:var(--c5)}.side .btn.logb.on{background:var(--c1)}
+@media (max-width:600px){.lev{grid-template-columns:4.2rem 1fr}.lev .lc{display:none}}
+.sndchip{position:absolute;left:11rem;top:.9rem;background:var(--c4);color:#000;border-radius:1rem;padding:.25rem .9rem;font-size:.85rem;z-index:3}
+@media (max-width:640px){.sndchip{left:7rem;top:.4rem}}
+.roomstrip{display:flex;flex-wrap:wrap;gap:.35rem;margin:.1rem 0 .4rem}
+.camwrap{background:#000;border-left:.5rem solid var(--c6);border-radius:0 0 0 1rem;overflow:hidden}
+.camwrap img,.camwrap video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#050505}
+.camwrap img:not([src]){visibility:hidden}
+.dbtn.cam{background:var(--c6)}
+/* ---- Console button style ---- */
+html body.console .dgrid{background:#000;border:3px solid #2e2924;border-radius:.9rem;padding:.4rem;gap:.25rem;box-shadow:inset 0 0 0 1px #000,0 0 0 1px #4a4038}
+html body.console .dbtn{--k:#ffe7a6;background:color-mix(in srgb,var(--k) 22%,#0c0c0c);color:var(--k);border-radius:.35rem;
+  padding:1rem .55rem .3rem 1.05rem;min-height:3.6rem;letter-spacing:.04em;transition:background .15s}
+html body.console .dbtn::before{content:"";position:absolute;left:.32rem;top:.32rem;bottom:.32rem;width:.36rem;border-radius:.12rem;background:color-mix(in srgb,var(--k) 35%,#000)}
+html body.console .dbtn .code{position:absolute;left:1.05rem;top:.28rem;font-size:.62rem;opacity:.75;letter-spacing:.08em}
+html body.console .dbtn.on,html body.console .dbtn.sensor,html body.console .dbtn.climate,html body.console .dbtn.cam{background:var(--k);color:#000}
+html body.console .dbtn.on::before{background:#ff5a1f;box-shadow:0 0 .4rem #ff5a1f}
+html body.console .dbtn.sensor::before,html body.console .dbtn.climate::before,html body.console .dbtn.cam::before{background:rgba(0,0,0,.35)}
+html body.console .dbtn .ds{opacity:.8}
+html body.console .dbtn:hover{filter:brightness(1.12)}
+html body.console .dbtn:active{filter:brightness(1.35)}
+html body.console .dbtn.k-light{--k:#ffe7a6}
+html body.console .dbtn.k-switch{--k:#d9e77c}
+html body.console .dbtn.k-cover,html body.console .dbtn.k-lock{--k:#b9e3a2}
+html body.console .dbtn.k-water{--k:#9fd0f2}
+html body.console .dbtn.sensor{--k:#a9c8f0}
+html body.console .dbtn.climate{--k:#ffc290}
+html body.console .dbtn.cam{--k:#c9bdf2}
+html body.console .dbtn.grp{border-radius:1.8rem .35rem .35rem 1.8rem;padding-left:1.6rem}
+html body.console .dbtn.grp::before{left:.7rem;width:.45rem;border-radius:.2rem}
+html body.console .dbtn.grp .gl{left:1.6rem;top:.3rem}
+html body.console .dbtn.hasbig{padding-top:1.9rem}
+html body.console .dbtn.hasbig .big{left:1.05rem;top:.25rem;color:inherit}
+html body.console .dbtn .cdot{left:auto;right:.45rem;top:.4rem;border-color:#000}
+/* Record-screen text (TNG library computer style): blue condensed type, square + number + long bar header */
+html body.console{--rtxt:#79bcff;letter-spacing:.03em}
+html body.console h2.rec{display:grid;grid-template-columns:auto auto 1fr;grid-template-areas:"sq cd bar" "tt tt tt";align-items:center;column-gap:.35rem;margin:.7rem 0 .35rem}
+html body.console h2.rec::after{display:none}
+html body.console h2.rec .sq{display:block;grid-area:sq;width:1.1rem;height:.85rem;background:#e9dfd0}
+html body.console h2.rec .cd{grid-area:cd;color:#e9dfd0;font-size:1rem;font-weight:700;letter-spacing:0;background:none;padding:0}
+html body.console h2.rec .bar{display:block;grid-area:bar;height:.85rem;background:#e9dfd0}
+html body.console h2.rec .tt{grid-area:tt;color:var(--rtxt);font-size:1.45rem;font-weight:700;letter-spacing:.01em;margin-top:.15rem;line-height:1}
+html body.console .iphead span{color:var(--rtxt);letter-spacing:.01em}
+html body.console dl.rec{display:grid}
+html[data-size="compact"] body.console .dbtn{min-height:3rem;padding:.85rem .45rem .25rem .95rem}
+html[data-size="compact"] body.console .dbtn.hasbig{padding-top:1.6rem}
+html[data-size="compact"] body.console .dbtn .code{left:.95rem;font-size:.56rem}
+html[data-size="large"] body.console .dbtn{min-height:4.6rem}
+.cdot{position:absolute;left:1rem;top:.7rem;width:1.1rem;height:1.1rem;border-radius:50%;border:2px solid #000}
+.csw{width:2.6rem;height:2rem;border-radius:1rem;border:2px solid #000}
+.csw:hover{outline:2px solid var(--c5)}
+#hail{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:1rem}
+#hail .hbox{background:#000;border-left:2.6rem solid var(--c1);border-top:1rem solid var(--c1);border-radius:2.6rem 0 0 0;width:min(40rem,100%);padding:1rem 1.2rem 1.2rem 1.4rem;animation:hailpulse 1.2s ease-in-out infinite}
+.hhead{font-size:clamp(2rem,6vw,3.4rem);color:var(--c1);font-weight:700;letter-spacing:.15em}
+.hfrom{font-size:1.4rem;color:var(--c5);margin-bottom:.6rem}
+#hail img{width:100%;aspect-ratio:16/9;object-fit:cover;border-left:.5rem solid var(--c6);margin-bottom:.8rem;background:#050505}
+@keyframes hailpulse{50%{border-color:var(--c4)}}
+#hail .row,#report .row,.pbox .row{display:flex;align-items:center}
+.toast{position:fixed;right:1rem;top:1rem;z-index:8;background:#000;border-left:1.4rem solid var(--c4);border-radius:1.2rem 0 0 1.2rem;padding:.6rem 1rem;display:grid;gap:.2rem;max-width:18rem;cursor:pointer;box-shadow:0 0 0 2px var(--c4)}
+.toast b{color:var(--c4);font-size:1.1rem}.toast span{color:var(--c5);font-size:.85rem}
+.toast img{width:100%;aspect-ratio:16/9;object-fit:cover;margin-top:.3rem}
+@media (prefers-reduced-motion:reduce){#hail .hbox{animation:none}}
+.linkchip{position:absolute;left:11rem;top:2.6rem;background:#cc4444;color:#000;border-radius:1rem;padding:.25rem .9rem;font-size:.85rem;z-index:3;animation:blink 1.4s steps(1) infinite}
+@media (max-width:640px){.linkchip{left:7rem;top:2.1rem}}
+/* Compact: more buttons per screen */
+html[data-size="compact"] .dgrid{grid-template-columns:repeat(auto-fill,minmax(8.2rem,1fr));gap:.35rem;margin-bottom:.8rem}
+html[data-size="compact"] .dbtn{min-height:3.3rem;padding:.35rem .8rem .3rem;border-radius:1.1rem}
+html[data-size="compact"] .dbtn .dn{font-size:.92rem}
+html[data-size="compact"] .dbtn .ds{font-size:.7rem}
+html[data-size="compact"] .dbtn.hasbig{padding-top:1.7rem}
+html[data-size="compact"] .dbtn .big{font-size:1.15rem;top:.3rem;left:.8rem}
+html[data-size="compact"] .dbtn.grp{min-height:3.3rem}
+html[data-size="compact"] .dbtn.grp .gl{top:.35rem;left:.8rem}
+html[data-size="compact"] .cdot{width:.85rem;height:.85rem;left:.8rem;top:.5rem}
+html[data-size="compact"] h2{font-size:1.2rem;margin:.35rem 0 .45rem}
+html[data-size="compact"] h2::after{height:.35rem}
+html[data-size="compact"] .deckbar{margin:.6rem 0 .1rem}
+html[data-size="compact"] .deckbar span,html[data-size="compact"] .deckbar::before,html[data-size="compact"] .deckbar::after{height:1.6rem}
+html[data-size="compact"] .deckbar span{font-size:1rem}
+html[data-size="compact"] .side .btn{min-height:2.5rem;padding-top:.9rem;font-size:.85rem}
+html[data-size="compact"] .side .btn.engage{min-height:2.8rem}
+html[data-size="compact"] .psread{padding:.35rem .7rem}
+html[data-size="compact"] .psread .pv{font-size:1.7rem}
+html[data-size="compact"] .pshead span{font-size:1.2rem}
+@media (max-width:640px){
+  html[data-size="compact"] .frame{grid-template-columns:6.6rem 1fr}
+  html[data-size="compact"] .side .btn{font-size:.68rem;letter-spacing:0;padding:.8rem .35rem .2rem;overflow-wrap:anywhere;line-height:1.05}
+  html[data-size="compact"] .side .btn .dno{font-size:.85em}
+}
+/* Large: easier to hit on a wall tablet */
+html[data-size="large"] .dgrid{grid-template-columns:repeat(auto-fill,minmax(12rem,1fr))}
+html[data-size="large"] .dbtn{min-height:5.2rem}
+.ipanel{grid-column:1/-1;background:#000;border-left:2rem solid var(--c3);border-top:.55rem solid var(--c3);border-bottom:.35rem solid var(--c6);
+  border-radius:1.6rem 0 0 1rem;padding:.6rem 1rem .8rem 1.1rem}
+.ipanel.anim{animation:ipwipe .16s ease-out}
+.ipanel.lit{border-left-color:var(--c1);border-top-color:var(--c1)}
+@keyframes ipwipe{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+h2.rec .sq,h2.rec .bar{display:none}
+h2.rec .cd{order:2;font-size:.7rem;color:#000;background:var(--c2);border-radius:.2rem;padding:.05rem .4rem;letter-spacing:.08em}
+h2.rec .tt{order:1}h2.rec::after{order:3}
+dl.rec{display:none;grid-template-columns:max-content 1fr;gap:.12rem 1.2rem;margin:.1rem 0 .6rem;color:var(--rtxt,#79bcff);font-size:.82rem;letter-spacing:.02em;font-weight:700}
+dl.rec dt{opacity:.75}dl.rec dd{margin:0;overflow-wrap:anywhere}
+.iphead{display:flex;align-items:center;gap:.6rem;margin-bottom:.4rem}
+.iphead span{color:var(--c1);font-size:1.25rem;font-weight:700}
+.iphead i{flex:1;height:.4rem;background:var(--c6);border-radius:.2rem}
+.iphead b{color:var(--c5);font-weight:400;font-size:.85rem}
+.ipanel .pctl{margin:.3rem 0 .6rem}
+.ipanel .pbtns{max-width:22rem}
+.ipanel .vs.panel{height:10rem}
+.ipanel .camwrap{max-width:46rem}
+.ipanel .chartbox{max-width:60rem}
+@media (prefers-reduced-motion:reduce){.ipanel.anim{animation:none}}
+body.warping .frame{animation:warpglow 2.4s ease-in}
+@keyframes warpglow{0%{filter:none}70%{filter:brightness(1.25) saturate(1.3)}85%{filter:brightness(1.9)}100%{filter:none}}
+@media (prefers-reduced-motion:reduce){body.warping .frame{animation:none}}
+.side .btn.shore{background:var(--c6);min-height:2.6rem}
+.side .btn.shore.on{background:var(--c5);animation:pulse 2.4s ease-in-out infinite}
+#report{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:1rem}
+#report .rbox{background:#000;border-left:2.6rem solid var(--c6);border-top:1rem solid var(--c6);border-radius:2.6rem 0 0 0;width:min(34rem,100%);padding:1rem 1.2rem 1.2rem 1.4rem}
+#report .hhead{color:var(--c6);font-size:clamp(1.8rem,5vw,2.8rem)}
+.replist{list-style:none;margin:.6rem 0 1rem;display:grid;gap:.3rem}
+.replist li{display:flex;justify-content:space-between;gap:1rem;background:#111;border-left:.8rem solid var(--c3);border-radius:.8rem 0 0 .8rem;padding:.35rem .8rem}
+.replist li b{color:var(--c5);font-weight:400}.replist li span{color:var(--c3);text-align:right}
+.replist li.ok{border-left-color:var(--c1)}.replist li.warn{border-left-color:#cc4444}.replist li.warn span{color:#ff7766}
+.legend .lg{background:none;border:0;color:var(--c5);font-size:.8rem;padding:.15rem .5rem .15rem 0;cursor:pointer;display:inline-flex;align-items:center}
+.legend .lg.off{opacity:.35;text-decoration:line-through}
+.legend .lg:hover{color:#fff}
+.psys .chartbox{padding:.4rem .5rem .3rem;margin-bottom:.6rem}
+.hmsg{background:#111;border-left:.6rem solid var(--c3);border-radius:.8rem 0 0 .8rem;padding:.6rem .9rem;margin:.2rem 0 .9rem;color:var(--c5);font-size:1.15rem;text-transform:none;letter-spacing:.02em;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+.tachead{display:flex;align-items:center;gap:.6rem;margin:.2rem 0 .6rem}
+.tachead span{font-size:1.6rem;font-weight:700;color:var(--c1)}.tachead i{flex:1;height:.5rem;background:var(--c6);border-radius:.25rem}.tachead b{color:var(--c5);font-weight:400}
+.tacgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:.7rem}
+.tbox{background:#070707;border-left:1.4rem solid var(--c2);border-top:.45rem solid var(--c2);border-radius:1.2rem 0 0 .6rem;padding:.6rem .9rem .8rem;margin-bottom:.7rem}
+.tbox h3{color:var(--c1);font-size:1.1rem;margin-bottom:.5rem}.tbox h3 small{color:var(--c3);font-weight:400;font-size:.8rem;margin-left:.4rem}
+.tw{border-color:#cc4444}.ts{border-color:var(--c3)}.tc{border-color:var(--c6)}.tn{border-color:var(--c4)}
+.wpn{display:block;width:100%;border-radius:1.4rem;padding:.7rem 1rem;margin-bottom:.45rem;text-align:right;font-size:1.1rem}
+.wpn.ph{background:#ff9933}.wpn.tp{background:#cc4444}.wpn:active{filter:brightness(1.4)}
+.shbar{height:.6rem;background:#222;border-radius:.3rem;overflow:hidden;margin-bottom:.5rem}.shbar i{display:block;height:100%;background:var(--c3)}
+.shlist{display:grid;gap:.3rem;margin-bottom:.5rem}
+.shitem{display:flex;justify-content:space-between;border-radius:.8rem;padding:.35rem .8rem;background:#1a1a1a;color:var(--c5);border-left:.7rem solid var(--c1)}
+.shitem.open{border-left-color:#cc4444}.shitem.open span{color:#ff7766}.shitem span{color:var(--c3)}
+.tcams{display:grid;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));gap:.4rem}
+.tcam{background:#000;border-radius:.6rem;overflow:hidden;padding:0;position:relative;border:2px solid var(--c6)}
+.tcam img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#111}
+.tcam span{position:absolute;left:0;right:0;bottom:0;background:#000a;color:var(--c1);font-size:.75rem;padding:.15rem .4rem;text-align:left}
+.tsens{display:grid;grid-template-columns:repeat(auto-fill,minmax(8rem,1fr));gap:.35rem;margin-top:.5rem}
+.comms textarea{width:100%;background:#111;color:var(--c5);border:2px solid var(--c3);border-radius:1rem;padding:.5rem .8rem;font:inherit;text-transform:none;resize:vertical}
+.replist li em{display:block;font-style:normal;color:var(--c3);font-size:.85rem;text-transform:none;letter-spacing:.02em}
+.fx{position:fixed;inset:0;pointer-events:none;z-index:9}
+.fx.phaser::before{content:"";position:absolute;left:-10%;top:48%;width:120%;height:6px;background:linear-gradient(90deg,transparent,#ffcc66 20%,#ff8800 50%,#ffcc66 80%,transparent);
+  box-shadow:0 0 18px 6px #ff8800aa;transform-origin:left;animation:beam 1.1s ease-out forwards}
+@keyframes beam{0%{transform:scaleX(0);opacity:1}35%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+.fx.torpedo::before{content:"";position:absolute;left:8%;top:52%;width:22px;height:22px;border-radius:50%;background:radial-gradient(#fff,#ff5533 45%,#ff220000 70%);
+  box-shadow:0 0 30px 12px #ff4422aa;animation:torp 1s ease-in forwards}
+.fx.torpedo::after{content:"";position:absolute;inset:0;background:#ff6633;opacity:0;animation:boom 1.5s ease-out forwards}
+@keyframes torp{0%{transform:translate(0,0) scale(.6)}100%{transform:translate(80vw,-30vh) scale(1.4);opacity:.9}}
+@keyframes boom{0%,62%{opacity:0}70%{opacity:.35}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.fx::before,.fx::after{animation:none!important;opacity:0}}
+.side .btn.computer{background:var(--c5)}
+.voicebar{position:fixed;left:50%;bottom:1.4rem;transform:translateX(-50%);z-index:9;background:#000;border-left:1.6rem solid var(--c3);border-right:1.6rem solid var(--c3);
+  border-radius:1.4rem;padding:.5rem 1.2rem;min-width:min(26rem,90vw);max-width:92vw;display:flex;gap:.7rem;align-items:center;color:var(--c5);font-size:1.05rem;box-shadow:0 0 0 2px var(--c3)}
+.voicebar.listening{border-color:var(--c1);box-shadow:0 0 0 2px var(--c1)}.voicebar.ok{border-color:var(--c3)}.voicebar.error{border-color:#cc4444;box-shadow:0 0 0 2px #cc4444}
+.voicebar .vdot{width:.8rem;height:.8rem;border-radius:50%;background:var(--c1);flex:none}
+.voicebar.listening .vdot{animation:blink .8s steps(1) infinite}
+#vText{text-transform:none;letter-spacing:.02em}
+.repadd{display:flex;gap:.4rem;margin:.2rem 0 .5rem}.repadd input{flex:1;text-transform:none}
+.replistg{display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:.35rem;margin-bottom:.5rem}
+.repit{display:flex;align-items:center;gap:.6rem;text-align:left;background:#111;color:var(--c5);border-left:1rem solid var(--c1);border-radius:1rem 0 0 1rem;padding:.45rem .7rem;text-transform:none;letter-spacing:.02em;font-size:1rem}
+.repit i{width:.9rem;height:.9rem;border-radius:.2rem;border:2px solid var(--c3);flex:none}
+.repit.done{opacity:.5;text-decoration:line-through;border-left-color:#444}.repit.done i{background:var(--c3)}
+/* ---------- Red Alert ---------- */
+.alertbar{display:none;position:fixed;left:50%;top:.35rem;transform:translateX(-50%);z-index:8;text-align:center;pointer-events:none}
+.alertbar .lbl{font-size:clamp(1.3rem,3.6vw,2.6rem);font-weight:700;color:#ff3333;letter-spacing:.2em;background:#000;padding:.2rem 1.4rem;border-left:2rem solid #ff3333;border-right:2rem solid #ff3333;border-radius:var(--r)}
+.side .btn.yellowalert{background:#cc9900}
+body.yellowing .side .btn.yellowalert{background:#ffcc00}
+body.alerting .side .btn.redalert{background:#ff3333}
+.side .btn.redalert{background:#cc3333}
+@keyframes blink{50%{opacity:.15}}
+@keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(.55)}}
+/* Only the bar under the title flashes, with the alert name written in it */
+.topbar .fill{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+body.alerting .topbar .fill{animation:barRed 1.3s steps(1) infinite}
+body.yellowing .topbar .fill{animation:barYel 3s ease-in-out infinite}
+body.alerting .topbar .fill::after,body.yellowing .topbar .fill::after{color:#000;font-weight:700;letter-spacing:.35em;font-size:1.05rem;line-height:1}
+body.alerting .topbar .fill::after{content:"RED ALERT"}
+body.yellowing .topbar .fill::after{content:"YELLOW ALERT"}
+@keyframes barRed{0%{background:#ff2a2a}50%{background:#5a0a0a}}
+@keyframes barYel{0%,100%{background:#ffcc00}50%{background:#6b5200}}
+@media (prefers-reduced-motion:reduce){body.alerting .topbar .fill{animation:none;background:#ff2a2a}body.yellowing .topbar .fill{animation:none;background:#ffcc00}}
+
+@media (max-height:520px) and (orientation:landscape){
+  .frame{grid-template-columns:7.5rem 1fr}
+  .elbow-top{height:3.4rem;border-radius:1.6rem 0 0 0}
+  .elbow-top::after{height:1.2rem;width:2rem;border-top-left-radius:1rem}
+  .topbar .bar{height:1.2rem;margin-top:2.2rem}
+  .title{font-size:1.6rem;top:.3rem}
+  .title small{font-size:.75rem}
+  .side .btn{min-height:2.3rem;padding:.7rem .5rem .2rem;font-size:.85rem}
+  .side .btn.engage{min-height:2.6rem}
+  .elbow-bot{height:1.4rem;border-radius:0 0 0 1.4rem}
+  .botbar span{height:.8rem}
+  main{padding-top:.5rem}
+  h2{margin:.3rem 0 .5rem;font-size:1.3rem}
+}
+@media (max-width:640px){
+  .frame{grid-template-columns:5.5rem 1fr}
+  .title{font-size:1.5rem}
+  .side .btn{font-size:.72rem;padding-top:1.2rem;letter-spacing:.01em;padding-right:.4rem}
+  main{padding-left:.6rem}
+  .grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="elbow-top"></div>
+  <div class="topbar">
+    <span class="bar fill"></span><span class="bar" style="width:4rem;background:var(--c4)"></span><span class="bar cap"></span>
+    <div id="linkChip" class="linkchip hidden"></div>
+    <button id="sndChip" class="sndchip" title="Tap to enable sound">♪ Tap for sound</button>
+    <div class="title"><span id="appTitle">Home Operations</span><small id="clock">--</small></div>
+  </div>
+  <nav class="side" id="side"></nav>
+  <main id="main"></main>
+  <div class="elbow-bot"></div>
+  <div class="botbar">
+    <span style="flex:1;background:var(--c2)"></span><span style="width:6rem;background:var(--c5)"></span><span style="width:2.4rem;background:var(--c3);border-radius:0 1rem 1rem 0"></span>
+  </div>
+</div>
+<div class="alertbar" aria-live="assertive"><div class="lbl" id="alertLbl">Red Alert</div></div>
+<div id="voiceBar" class="voicebar hidden" aria-live="polite"><span class="vdot"></span><span id="vText"></span></div>
+<div id="report" class="hidden" role="dialog" aria-live="polite"><div class="hbox rbox">
+  <div class="hhead" id="repHead">Shore leave</div><ul class="replist" id="repBody"></ul>
+  <div class="row" style="justify-content:flex-end;gap:.5rem"><button class="pbtn half" id="repGo">Secure now</button><button class="pbtn half ret" id="repCancel">Cancel</button></div>
+</div></div>
+<div id="hail" class="hidden" role="alertdialog" aria-live="assertive"><div class="hbox">
+  <div class="hhead" id="hailHead">Incoming hail</div><div class="hfrom" id="hailFrom">Front door</div><div class="hmsg hidden" id="hailMsg"></div>
+  <img id="hailImg" alt="Doorbell camera">
+  <div class="row" style="justify-content:flex-end;gap:.5rem"><button class="pbtn half" id="hailOpen">Open channel</button><button class="pbtn half ret" id="hailClose">Close</button></div>
+</div></div>
+<div id="panel" class="hidden"><div class="pbox" id="panelBox" role="dialog" aria-modal="true"></div></div>
+<div id="modal" class="modal hidden"><div class="box" id="modalBox"></div></div>
+
+<script>
+/* ============ Storage (per-browser convenience only) ============ */
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+             set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const defaults={theme:'',title:'Home Operations',hidden:[],renames:{},order:[],sounds:true,volume:70,lay:{},shore:{lights:true,heating:true,water:false,locks:true,sockets:[],countdown:true,returnLights:'restore'},engage:{label:'Engage',type:'warp',haEntity:'',haMedia:'',haMediaType:'music',scene:''}};
+const DEFAULT_DECK_NAME='Main Deck';
+const freshDefaults=()=>JSON.parse(JSON.stringify(defaults));
+let cfg=Object.assign(freshDefaults(),store.get('lcars.cfg',{}));
+cfg.engage=Object.assign({},defaults.engage,cfg.engage||{});
+cfg.shore=Object.assign({},defaults.shore,cfg.shore||{});
+if(!cfg.engageV2){cfg.engage.type='warp';cfg.engageV2=1}
+// Demo layouts saved by older versions used different deck names: start the demo fresh on the Enterprise-D plan
+if(cfg.layVer===2&&cfg.lay){ for(const k of ['ha','demo']){ const l=cfg.lay[k]; if(!l)continue;
+    const usesPlan=Object.values(l.roomDeck||{}).some(v=>/Ten Forward|Holodecks|Sickbay|Crew Quarters|Main Engineering|Arboretum|Transporter/.test(v));
+    if(usesPlan){ for(const r in l.roomDeck) if(l.roomDeck[r]===DEFAULT_DECK_NAME) l.roomDeck[r]='Crew Quarters';
+      l.entd=true; l.decks=['Deck 1 · Main Bridge','Crew Quarters','Transporter Room','Deck 10 · Ten Forward','Deck 11 · Holodecks','Deck 12 · Sickbay','Arboretum','Deck 36 · Main Engineering','Shuttlebay'] } }
+  cfg.layVer=3; try{localStorage.setItem('lcars.cfg',JSON.stringify(cfg))}catch(e){} }
+if(cfg.layVer!==2&&cfg.layVer!==3){ if(cfg.lay)delete cfg.lay.demo; cfg.layVer=3; try{localStorage.setItem('lcars.cfg',JSON.stringify(cfg))}catch(e){} }
+const saveCfg=()=>store.set('lcars.cfg',cfg);
+
+/* ============ Provider adapters ============
+   Each adapter exposes: connect(opts) -> Promise, devices[], act(id, action, value), onUpdate(cb).
+   Only Demo and Home Assistant are implemented; others are listed for the roadmap. */
+const PROVIDERS=[
+  {id:'demo',name:'Demo Ship',sub:'Simulated devices',ready:true},
+  {id:'ha',name:'Home Assistant',sub:'Bridges 2,000+ brands',ready:true},
+  {id:'smartthings',name:'SmartThings',sub:'OAuth · needs backend',ready:false},
+  {id:'hue',name:'Philips Hue',sub:'Local bridge API',ready:false},
+  {id:'hubitat',name:'Hubitat',sub:'Maker API',ready:false},
+  {id:'homey',name:'Homey',sub:'Web API',ready:false},
+  {id:'tuya',name:'Tuya / Smart Life',sub:'Cloud · needs backend',ready:false},
+  {id:'matter',name:'Matter',sub:'Via local controller',ready:false},
+];
+
+let devices=[], listeners=[], adapter=null;
+const emit=()=>listeners.forEach(f=>f());
+
+const Demo={
+  async connect(){
+    const D=ENT_D; // deck names from the Enterprise-D plan
+    devices=[
+      {id:'b1',name:'Desk Lamp',kind:'light',group:'Study',floor:D.bridge,on:true,level:80},
+      {id:'b2',name:'Monitor Power',kind:'switch',group:'Study',floor:D.bridge,on:true},
+      {id:'q1',name:'Bedside',kind:'light',group:'Main Bedroom',floor:D.quarters,on:false,level:30},
+      {id:'q2',name:'Blinds',kind:'cover',group:'Main Bedroom',floor:D.quarters,on:false},
+      {id:'q3',name:'Lamp',kind:'light',group:'Guest Room',floor:D.quarters,on:false,level:50},
+      {id:'t1',name:'Front Door',kind:'lock',group:'Hallway',floor:D.transporter,on:true},
+      {id:'t2',name:'Porch Light',kind:'light',group:'Hallway',floor:D.transporter,on:false,level:100,color:true,ct:true,kelvin:2700,minK:2200,maxK:6500},
+      {id:'t3',name:'Front Door Camera',kind:'camera',group:'Hallway',floor:D.transporter,demo:true},
+      {id:'t4',name:'Doorbell Battery',kind:'sensor',group:'Hallway',floor:D.transporter,val:86,unit:'%'},
+      {id:'k0',name:'Kitchen',kind:'light',group:'Kitchen',floor:D.tenfwd,on:true,level:100,isGroup:true,members:['k1','k5','k6']},
+      {id:'k6',name:'Kitchen Spot 2',kind:'light',group:'Kitchen',floor:D.tenfwd,on:true,level:100},
+      {id:'k5',name:'Kitchen Spot 1',kind:'light',group:'Kitchen',floor:D.tenfwd,on:true,level:100},
+      {id:'k1',name:'Pendants',kind:'light',group:'Kitchen',floor:D.tenfwd,on:true,level:100},
+      {id:'k2',name:'Coffee Machine',kind:'switch',group:'Kitchen',floor:D.tenfwd,on:false},
+      {id:'k3',name:'Fridge Temp',kind:'sensor',group:'Kitchen',floor:D.tenfwd,val:4.1,unit:'°C'},
+      {id:'k4',name:'Table Light',kind:'light',group:'Dining Room',floor:D.tenfwd,on:false,level:60},
+      {id:'h1',name:'Ceiling Lights',kind:'light',group:'Lounge',floor:D.holodeck,on:true,level:70,color:true,ct:true,hs:[30,60],kelvin:3000,minK:2200,maxK:6500},
+      {id:'h2',name:'Reading Lamp',kind:'light',group:'Lounge',floor:D.holodeck,on:false,level:40},
+      {id:'h3',name:'Television',kind:'switch',group:'Lounge',floor:D.holodeck,on:false},
+      {id:'h4',name:'Thermostat',kind:'climate',group:'Lounge',floor:D.holodeck,cur:19.5,target:21,mode:'heat',hvac:['heat','auto','off']},
+      {id:'s1',name:'Mirror Light',kind:'light',group:'Bathroom',floor:D.sickbay,on:false,level:100},
+      {id:'s2',name:'Extractor Fan',kind:'switch',group:'Bathroom',floor:D.sickbay,on:false},
+      {id:'s3',name:'Humidity',kind:'sensor',group:'Bathroom',floor:D.sickbay,val:58,unit:'%'},
+      {id:'a1',name:'Patio Lights',kind:'light',group:'Garden',floor:D.arboretum,on:false,level:80,color:true,hs:[200,80]},
+      {id:'a2',name:'Outside Temp',kind:'sensor',group:'Garden',floor:D.arboretum,val:7.5,unit:'°C'},
+      {id:'x2',name:'Solar Output',kind:'sensor',group:'Energy',floor:D.engineering,val:2.4,unit:'kW'},
+      {id:'x6',name:'House Load',kind:'sensor',group:'Energy',floor:D.engineering,val:0.9,unit:'kW'},
+      {id:'x7',name:'Grid Import',kind:'sensor',group:'Energy',floor:D.engineering,val:0,unit:'kW'},
+      {id:'x8',name:'Grid Export',kind:'sensor',group:'Energy',floor:D.engineering,val:0.6,unit:'kW'},
+      {id:'x3',name:'Home Battery',kind:'sensor',group:'Energy',floor:D.engineering,val:78,unit:'%'},
+      {id:'x4',name:'Central Heating',kind:'climate',group:'Utility Room',floor:D.engineering,cur:19.8,target:20,mode:'auto',hvac:['heat','auto','off'],boost:false,canBoost:true},
+      {id:'x5',name:'Hot Water',kind:'water',group:'Utility Room',floor:D.engineering,on:true,mode:'eco',modes:['on','eco','off'],boost:false,canBoost:true},
+      {id:'v1',name:'EV Charger',kind:'switch',group:'Driveway',floor:D.shuttle,on:true},
+      {id:'v2',name:'Garage Door',kind:'cover',group:'Driveway',floor:D.shuttle,on:false},
+    ];
+    setInterval(()=>{const g=id=>devices.find(d=>d.id===id), s=g('x2'), l=g('x6');
+      s.val=+(Math.max(0,s.val+(Math.random()-.5)*.3)).toFixed(2); l.val=+(Math.max(.2,l.val+(Math.random()-.5)*.2)).toFixed(2);
+      const net=l.val-s.val; g('x7').val=+Math.max(0,net).toFixed(2); g('x8').val=+Math.max(0,-net).toFixed(2); emit()},4000);
+  },
+  history(ids,hours){ // synthetic but plausible energy history for the demo
+    const now=Date.now(), n=Math.min(400,Math.round(hours*12)), step=hours*3600e3/n, out={}; ids.forEach(i=>out[i]=[]);
+    let soc=45;
+    for(let k=0;k<=n;k++){const t=now-hours*3600e3+k*step, d=new Date(t), hr=d.getHours()+d.getMinutes()/60, day=d.getDate();
+      const cloud=.75+.25*Math.sin(day*1.7+hr*.9);
+      const solar=Math.max(0,3.6*Math.sin(Math.PI*(hr-7.5)/9.5))*cloud;
+      const load=.35+(hr>6.5&&hr<8.5?1.3:0)+(hr>17&&hr<21?1.6:0)+(hr>18&&hr<18.6?2.5:0)+.15*Math.sin(k);
+      let surplus=solar-load, imp=0, exp=0;
+      if(surplus>0){const room=(100-soc)/100*10; const into=Math.min(surplus,room*12/n*hours); soc+=into/10*100*(hours/n); exp=Math.max(0,surplus-into*1.0)*(soc>=99?1:.15)}
+      else{ if(soc>12){soc+=surplus/10*100*(hours/n)} else imp=-surplus }
+      soc=Math.max(10,Math.min(100,soc));
+      const v={x2:solar,x6:load,x7:imp,x8:exp,x3:soc,k3:4+.4*Math.sin(k/3),a2:6+4*Math.sin(Math.PI*(hr-9)/12),s3:55+20*Math.max(0,Math.sin(Math.PI*(hr-6.8)/1.2))};
+      ids.forEach(i=>{ if(v[i]!==undefined) out[i].push([t,+v[i].toFixed(2)]); else { const dv=devices.find(x=>x.id===i); out[i].push([t,dv?dv.val:0]) } });
+    }
+    return Promise.resolve(out);
+  },
+  act(id,action,value){
+    const d=devices.find(x=>x.id===id); if(!d)return;
+    if(action==='set'){d.on=!!value; if(d.members)d.members.forEach(m=>{const x=devices.find(y=>y.id===m);if(x)x.on=!!value}); emit(); return}
+    if(action==='toggle')d.on=!d.on;
+    if(d.isGroup&&d.members&&['toggle','level'].includes(action))d.members.forEach(mid=>{const m=devices.find(x=>x.id===mid);if(m){m.on=d.on;if(action==='level')m.level=value}});
+    if(action==='level'){d.level=value;d.on=value>0}
+    if(action==='flash'&&value==='none'){clearInterval(d._ft);return}
+    if(action==='flash'||action==='redflash'){ clearInterval(d._ft); if(action==='redflash'){d.hs=[0,100];d.cmode='hs';d.alertRed=true}
+      const was=d.on, n=action==='flash'&&value!=='long'?2:12; let i=0; d._ft=setInterval(()=>{d.on=!d.on;emit();if(++i>=n){clearInterval(d._ft);d.on=action==='redflash'?true:was;emit()}},450) }
+    if(action==='hs'){d.hs=value;d.on=true;d.cmode='hs'}
+    if(action==='tint'){const tgt=d.members?d.members.map(m=>devices.find(x=>x.id===m)).filter(Boolean).concat([d]):[d];
+      tgt.forEach(x=>{x.on=true;if(x.color||x.isGroup||x.demo!==false){x.hs=value.hs;x.cmode='hs'}x.level=value.level;x.alertRed=true})}
+    if(action==='red'){const tgt=d.members?d.members.map(m=>devices.find(x=>x.id===m)).filter(Boolean).concat([d]):[d];
+      tgt.forEach(x=>{x.on=true;x.hs=[0,100];x.cmode='hs';x.level=value;x.alertRed=true})}
+    if(action==='restore'){const tgt=d.members?d.members.map(m=>devices.find(x=>x.id===m)).filter(Boolean).concat([d]):[d];
+      tgt.forEach(x=>{delete x.alertRed; x.level=value.level||x.level; if(value.hs){x.hs=value.hs;x.cmode='hs'}else if(value.kelvin){x.kelvin=value.kelvin;x.cmode='ct'} x.on=!value.off})}
+    if(action==='kelvin'){d.kelvin=value;d.on=true;d.cmode='ct'}
+    if(action==='target')d.target=value;
+    if(action==='mode'){d.mode=value;if(d.kind==='water')d.on=value!=='off'}
+    if(action==='boost'){d.boost=!d.boost;if(d.kind==='water'&&d.boost)d.on=true}
+    emit();
+  }
+};
+
+const HA={
+  ws:null,n:1,
+  connect({url,token}){
+    this.base=url.replace(/\/$/,''); this.creds={url,token}; this.closing=false;
+    return new Promise((res,rej)=>{
+      const wsUrl=url.replace(/\/$/,'').replace(/^http/,'ws')+'/api/websocket';
+      let ws; try{ws=new WebSocket(wsUrl)}catch(e){return rej('Bad URL')}
+      if(this.ws&&this.ws!==ws){try{this.ws.onclose=null;this.ws.close()}catch(e){}}
+      this.ws=ws; const t=setTimeout(()=>{try{ws.close()}catch(e){};rej('No response — check URL, or this host may block outside connections')},8000);
+      ws.onclose=()=>{ if(ws!==this.ws||this.closing)return; clearTimeout(t); if(this.live){this.live=false;this.dropped()} else rej('Connection closed') };
+      ws.onerror=()=>{clearTimeout(t);rej('Could not open a connection to '+wsUrl)};
+      ws.onmessage=ev=>{
+        const m=JSON.parse(ev.data);
+        if(m.type==='pong'){this.lastPong=Date.now();return}
+        if(m.type==='auth_required')ws.send(JSON.stringify({type:'auth',access_token:token}));
+        else if(m.type==='auth_invalid'){clearTimeout(t);rej('Token rejected')}
+        else if(m.type==='auth_ok'){clearTimeout(t);
+          const q=type=>new Promise(r=>this.send({type},x=>r(x||[])));
+          Promise.all([q('config/floor_registry/list'),q('config/area_registry/list'),q('config/device_registry/list'),q('config/entity_registry/list')])
+          .then(([fl,ar,dv,en])=>{
+            const floors=Object.fromEntries(fl.map(f=>[f.floor_id,f.name]));
+            const areas=Object.fromEntries(ar.map(a=>[a.area_id,{name:a.name,floor:floors[a.floor_id]||null}]));
+            const devArea=Object.fromEntries(dv.map(d=>[d.id,d.area_id]));
+            this.ent={};this.plat={};this.dev={};
+            for(const e of en){ if(e.disabled_by||e.hidden_by){this.ent[e.entity_id]={skip:true};continue}
+              const aid=e.area_id||devArea[e.device_id]; this.ent[e.entity_id]=aid&&areas[aid]?areas[aid]:null; this.plat[e.entity_id]=e.platform; this.dev[e.entity_id]=e.device_id; }
+            this.send({type:'get_states'},r=>{this.todos=(r||[]).filter(s=>s.entity_id.startsWith('todo.')).map(s=>({id:s.entity_id,name:(s.attributes||{}).friendly_name||s.entity_id}));this.calendars=(r||[]).filter(s=>s.entity_id.startsWith('calendar.')&&!(this.ent[s.entity_id]&&this.ent[s.entity_id].skip)).map(s=>({id:s.entity_id,name:(s.attributes||{}).friendly_name||s.entity_id}));devices=(r||[]).map(HA.map).filter(Boolean);emit();res()});
+            this.send({type:'subscribe_events',event_type:'state_changed'});
+            this.send({type:'get_services'},sv=>{this.services=sv||{}});
+            this.send({type:'get_config'},c=>{ if(c&&c.latitude!=null)this.loc={lat:c.latitude,lon:c.longitude} });
+            this.subscribe({type:'subscribe_events',event_type:'lcars_hail'},ev=>{ const d=(ev&&ev.data)||{}; hailFromHA(d) });
+            this.live=true; this.startHeartbeat(); linkStatus(null);
+          });
+        }
+        else if(m.type==='result'&&this.cb[m.id]){this.cb[m.id](m.result);delete this.cb[m.id]}
+        else if(m.type==='result'&&this.subs[m.id]&&m.success===false){this.subs[m.id]({type:'error',message:(m.error&&m.error.message)||'Refused'})}
+        else if(m.type==='event'&&this.subs[m.id]){this.subs[m.id](m.event)}
+        else if(m.type==='event'){const s=m.event.data&&m.event.data.new_state, o=m.event.data&&m.event.data.old_state;if(!s)return;
+          HA.watchEvents(s,o);
+          const nd=HA.map(s);if(!nd)return;const i=devices.findIndex(d=>d.id===nd.id);
+          if(i>=0)devices[i]=nd;else devices.push(nd);emit()}
+      };
+    });
+  },
+  cb:{},subs:{},
+  call(domain,service,data){this.send({type:'call_service',domain,service,service_data:data})},
+  watchEvents(s,o){ // doorbell presses + motion (Ring and similar): event entities and binary sensors
+    const id=s.entity_id, dom=id.split('.')[0], a=s.attributes||{};
+    let kind=null;
+    if(dom==='event'&&o&&o.state!==s.state&&s.state!=='unavailable'&&s.state!=='unknown'){
+      const et=String(a.event_type||'')+' '+id; kind=/ding|ring|press|doorbell|button/i.test(et)?'ding':/motion|person/i.test(et)?'motion':null;
+    }
+    if(dom==='binary_sensor'&&o&&o.state==='off'&&s.state==='on'){ kind=/ding|doorbell/i.test(id)?'ding':(/motion/i.test(id)&&this.plat[id]==='ring')?'motion':null }
+    if(!kind)return;
+    const devId=this.dev[id], cam=devices.find(d=>d.kind==='camera'&&devId&&this.dev[d.id]===devId)||devices.find(d=>d.kind==='camera');
+    const label=(a.friendly_name||id).replace(/\b(ding|motion|doorbell|button|event)\b/ig,'').trim()||'Front door';
+    incoming(kind,cam?nm(cam):label,cam&&cam.id);
+  },
+  /* --- keep the link alive when moving between Wi-Fi access points --- */
+  startHeartbeat(){ clearInterval(this.hb); this.lastPong=Date.now();
+    this.hb=setInterval(()=>{ if(!this.live)return; if(Date.now()-this.lastPong>25000){try{this.ws.close()}catch(e){};return}
+      try{this.send({type:'ping'})}catch(e){} },10000) },
+  dropped(){ clearInterval(this.hb); this.cb={}; this.subs={}; repSub=null; linkStatus('Link lost · reconnecting'); this.retryIn=1500; this.retry() },
+  retry(){ clearTimeout(this.rt); if(this.live||this.closing||!this.creds)return;
+    this.rt=setTimeout(async()=>{ try{ if(this.session){ const s=await haSession().catch(()=>null); if(s)this.creds=s }
+      await this.connect(this.creds); if(view==='dash')render(); beep('on') }
+      catch(e){ this.retryIn=Math.min(30000,(this.retryIn||1500)*1.7); linkStatus('Link lost · retrying in '+Math.round(this.retryIn/1000)+'s'); this.retry() } },this.retryIn||1500) },
+  stop(){ this.closing=true; this.live=false; clearInterval(this.hb); clearTimeout(this.rt); try{this.ws&&this.ws.close()}catch(e){} linkStatus(null) },
+  subscribe(msg,onEvent){msg.id=this.n++;this.subs[msg.id]=onEvent;this.ws.send(JSON.stringify(msg));return msg.id},
+  unsubscribe(sid){if(!this.subs[sid])return;delete this.subs[sid];try{this.send({type:'unsubscribe_events',subscription:sid})}catch(e){}},
+  // Live video over WebRTC (how Home Assistant streams Ring and other cloud cameras)
+  async webrtc(entity,video,audioSend){
+    const conf=await new Promise(r=>this.send({type:'camera/webrtc/get_client_config',entity_id:entity},x=>r(x||{})));
+    const pc=new RTCPeerConnection(conf.configuration||{});
+    if(conf.dataChannel)pc.createDataChannel(conf.dataChannel);
+    if(audioSend){ // some doorbells insist on two-way audio: send a silent track (no microphone used)
+      const ac=new (window.AudioContext||window.webkitAudioContext)(),dst=ac.createMediaStreamDestination();ac.createOscillator().connect(ac.createGain()).connect(dst);
+      pc.addTransceiver(dst.stream.getAudioTracks()[0],{direction:'sendrecv'});
+    } else pc.addTransceiver('audio',{direction:'recvonly'});
+    pc.addTransceiver('video',{direction:'recvonly'});
+    const ms=new MediaStream(); video.srcObject=ms; pc.ontrack=e=>{ms.addTrack(e.track)};
+    const offer=await pc.createOffer(); await pc.setLocalDescription(offer);
+    if(conf.getCandidatesUpfront){ await new Promise(ok=>{ if(pc.iceGatheringState==='complete')return ok(); const t=setTimeout(ok,3000);
+      pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);ok()}}) }) }
+    let session=null; const early=[];
+    pc.onicecandidate=e=>{ if(!e.candidate)return; const c={candidate:e.candidate.candidate,sdpMid:e.candidate.sdpMid,sdpMLineIndex:e.candidate.sdpMLineIndex};
+      if(session)this.send({type:'camera/webrtc/candidate',entity_id:entity,session_id:session,candidate:c}); else early.push(c) };
+    return await new Promise((res,rej)=>{
+      const t=setTimeout(()=>{this.unsubscribe(sid);pc.close();rej('The camera did not answer')},20000);
+      const sid=this.subscribe({type:'camera/webrtc/offer',entity_id:entity,offer:(conf.getCandidatesUpfront?pc.localDescription.sdp:offer.sdp)},async ev=>{
+        try{
+          if(ev.type==='session'){session=ev.session_id;early.splice(0).forEach(c=>this.send({type:'camera/webrtc/candidate',entity_id:entity,session_id:session,candidate:c}))}
+          else if(ev.type==='answer'){await pc.setRemoteDescription({type:'answer',sdp:ev.answer});clearTimeout(t);res({stop:()=>{this.unsubscribe(sid);pc.close()}})}
+          else if(ev.type==='candidate'&&ev.candidate){await pc.addIceCandidate(typeof ev.candidate==='string'?{candidate:ev.candidate,sdpMLineIndex:0}:ev.candidate).catch(()=>{})}
+          else if(ev.type==='error'){clearTimeout(t);this.unsubscribe(sid);pc.close();rej(ev.message||'Live view refused')}
+        }catch(e){clearTimeout(t);this.unsubscribe(sid);pc.close();rej(String(e.message||e))}
+      });
+    });
+  },
+  camCaps(id){ return new Promise(r=>this.send({type:'camera/capabilities',entity_id:id},x=>r((x&&x.frontend_stream_types)||[]))) },
+  camStream(id){ return new Promise((res,rej)=>this.send({type:'camera/stream',entity_id:id,format:'hls'},r=>r&&r.url?res(this.base+r.url):rej('Live view not available for this camera'))) },
+  history(ids,hours){
+    return new Promise(res=>this.send({type:'history/history_during_period',start_time:new Date(Date.now()-hours*3600e3).toISOString(),
+      entity_ids:ids,minimal_response:true,no_attributes:true,significant_changes_only:false},r=>{
+      const out={}; for(const id of ids){ out[id]=((r||{})[id]||[]).map(e=>[((e.lu??e.lc)||0)*1000,parseFloat(e.s)]).filter(p=>p[0]&&!isNaN(p[1])) }
+      res(out)}));
+  },
+  send(msg,cb){msg.id=this.n++;if(cb)this.cb[msg.id]=cb;this.ws.send(JSON.stringify(msg))},
+  map(s){
+    const [dom]=s.entity_id.split('.');const a=s.attributes||{};const name=a.friendly_name||s.entity_id;
+    const info=(HA.ent||{})[s.entity_id];
+    if(info&&info.skip)return null;
+    const byType={water_heater:'Hot Water',light:'Lights',switch:'Switches',climate:'Climate',sensor:'Sensors',lock:'Security',cover:'Covers'}[dom];
+    const base={id:s.entity_id,name,group:info?info.name:'Unassigned '+byType,floor:info?info.floor:null,plat:(HA.plat||{})[s.entity_id]||null};
+    if(dom==='light'){const cm=a.supported_color_modes||[];
+      return{...base,kind:'light',on:s.state==='on',level:a.brightness?Math.round(a.brightness/2.55):(s.state==='on'?100:0),
+        color:cm.some(x=>['hs','xy','rgb','rgbw','rgbww'].includes(x)),ct:cm.includes('color_temp'),
+        isGroup:!!(a.is_hue_group||Array.isArray(a.entity_id)||a.hue_type==='room'||a.hue_type==='zone'),
+        members:Array.isArray(a.entity_id)?a.entity_id:null,memberNames:Array.isArray(a.lights)?a.lights:null,
+        hs:a.hs_color||null,kelvin:a.color_temp_kelvin||null,minK:a.min_color_temp_kelvin||2200,maxK:a.max_color_temp_kelvin||6500,cmode:a.color_mode==='color_temp'?'ct':'hs'}}
+    if(dom==='camera')return{...base,kind:'camera',pic:a.entity_picture||null,on:s.state!=='unavailable',camState:s.state,stream:a.frontend_stream_type||null};
+    if(dom==='switch')return{...base,kind:'switch',on:s.state==='on'};
+    const hive=(HA.plat||{})[s.entity_id]==='hive';
+    if(dom==='climate')return{...base,kind:'climate',cur:a.current_temperature,target:a.temperature,mode:s.state,hvac:a.hvac_modes||[],
+      boost:a.preset_mode==='boost',canBoost:hive};
+    if(dom==='water_heater')return{...base,kind:'water',on:s.state!=='off',mode:s.state,modes:a.operation_list||['on','off'],boost:false,canBoost:hive};
+    if(dom==='lock')return{...base,kind:'lock',on:s.state==='locked'};
+    if(dom==='cover')return{...base,kind:'cover',on:s.state==='open'};
+    if(dom==='sensor'&&!isNaN(parseFloat(s.state)))return{...base,kind:'sensor',val:parseFloat(s.state),unit:a.unit_of_measurement||''};
+    return null;
+  },
+  act(id,action,value){
+    const d=devices.find(x=>x.id===id);const dom=id.split('.')[0];
+    const call=(service,data={})=>this.send({type:'call_service',domain:dom,service,service_data:{entity_id:id,...data}});
+    if(action==='toggle'){
+      if(dom==='lock')call(d.on?'unlock':'lock');
+      else if(dom==='cover')call(d.on?'close_cover':'open_cover');
+      else call('toggle');
+    }
+    if(action==='level')call('turn_on',{brightness_pct:value});
+    if(action==='hs')call('turn_on',{hs_color:value});
+    if(action==='set'){ if(dom==='lock')call(value?'lock':'unlock'); else if(dom==='cover')call(value?'open_cover':'close_cover'); else call(value?'turn_on':'turn_off'); return }
+    if(action==='flash'){ if(value==='none')return; call('turn_on',{flash:value||'short'}) }
+    if(action==='redflash')call('turn_on',Object.assign({brightness_pct:100,flash:'long'},d&&(d.color||d.isGroup)?{hs_color:[0,100]}:{}));
+    if(action==='tint')call('turn_on',Object.assign({brightness_pct:value.level,transition:1},d&&(d.color||d.isGroup)?{hs_color:value.hs}:{}));
+    if(action==='red')call('turn_on',Object.assign({brightness_pct:value,transition:1},d&&(d.color||d.isGroup)?{hs_color:[0,100]}:{}));
+    if(action==='restore'){ const col=value.hs?{hs_color:value.hs}:value.kelvin?{color_temp_kelvin:value.kelvin}:null;
+      if(value.off){ if(col)call('turn_on',Object.assign({brightness_pct:value.level||100},col)); setTimeout(()=>call('turn_off',{transition:1}),col?600:0) }
+      else call('turn_on',Object.assign({brightness_pct:value.level,transition:1},value.hs?{hs_color:value.hs}:value.kelvin?{color_temp_kelvin:value.kelvin}:{})) }
+    if(action==='kelvin')call('turn_on',{color_temp_kelvin:value});
+    if(action==='target')call('set_temperature',{temperature:value});
+    if(action==='mode'){ if(dom==='climate')call('set_hvac_mode',{hvac_mode:value}); else if(dom==='water_heater')call('set_operation_mode',{operation_mode:value}); }
+    if(action==='boost'){ // Hive-specific boost actions
+      if(dom==='climate'){ if(d.boost)this.send({type:'call_service',domain:'hive',service:'boost_heating_off',service_data:{entity_id:id,hvac_mode:'auto'}});
+        else this.send({type:'call_service',domain:'hive',service:'boost_heating_on',service_data:{entity_id:id,time_period:'01:00:00',temperature:Math.max(21,(d.target||20)+1)}}); }
+      if(dom==='water_heater')this.send({type:'call_service',domain:'hive',service:'boost_hot_water',service_data:{entity_id:id,time_period:'01:00:00',on_off:d.boost?'off':'on'}});
+      d.boost=!d.boost; emit();
+    }
+  }
+};
+
+/* ============ Sound: original LCARS-style chirps, synthesised live (no audio files) ============ */
+let actx;
+const SFX={
+  // [startHz, endHz, seconds] — short bright blips with a pitch glide
+  nav:    {w:'square',  n:[[2200,2600,.05],[3000,3000,.06]]},
+  tap:    {w:'square',  n:[[2600,2400,.045]]},
+  on:     {w:'square',  n:[[1800,1800,.045],[2400,2400,.045],[3200,3200,.07]]},
+  off:    {w:'square',  n:[[3200,3200,.045],[2400,2400,.045],[1800,1800,.07]]},
+  slide:  {w:'triangle',n:[[3400,3600,.03]]},
+  panel:  {w:'square',  n:[[1400,2800,.09],[2800,2800,.05]]},
+  engage: {w:'square',  n:[[1200,1200,.06],[1600,1600,.06],[2000,2000,.06],[2400,3200,.16]]},
+  logout: {w:'square',  n:[[2400,2400,.06],[1800,1800,.06],[2400,900,.18]]},
+  error:  {w:'sawtooth',n:[[420,380,.14],[0,0,.05],[420,360,.2]]},
+  alert:  {w:'sawtooth',sweep:true},
+  yellow: {w:'sine',    n:[[660,660,.18],[0,0,.06],[880,880,.28]]},
+  stand:  {w:'square',  n:[[1900,1900,.05],[0,0,.03],[1900,1900,.05]]},
+  close:  {w:'square',  n:[[2800,2800,.035],[2100,1700,.07]]},
+  listen: {w:'square',  n:[[1600,1600,.04],[2400,2400,.05],[3200,3200,.05]]},
+  hail:   {w:'sine',    n:[[880,880,.09],[1320,1320,.09],[0,0,.05],[880,880,.09],[1320,1320,.09],[0,0,.05],[1760,1760,.16]]},
+};
+/* Sound slots: what each effect is used for, which TNG sound to look for, and filename keywords for auto-mapping a sound pack.
+   Rules are checked top to bottom; the first slot whose pattern matches a file name wins. */
+const SLOTS=[
+  ['alert',  'Red Alert klaxon',        'Red alert klaxon (loops until stand down)', /red ?alert|klaxon/],
+  ['yellow', 'Yellow Alert',            'Yellow alert / condition yellow tone',       /yellow/],
+  ['hail',   'Incoming hail / doorbell','Incoming hail / comm whistle',               /hail|incoming|whistle|comm ?(open|link)|bosun/],
+  ['phaser', 'Phasers',                 'Ship phaser fire',                           /phaser/],
+  ['torpedo','Photon torpedo',          'Photon torpedo launch',                      /torpedo|photon/],
+  ['warp',   'Warp jump (Engage)',      'Enterprise-D jump to warp / warp flyby',     /warp|fly ?by|jump/],
+  ['listen', 'Computer listening',      'Computer acknowledge / "working" chirp',     /listen|acknowledg|working|voice ?(input|start)|computer ?(chirp|ack|on)/],
+  ['error',  'Error / denied',          'Computer denied / error beep',               /error|den(y|ied)|negative|invalid|unable|fail|input ?failed/],
+  ['stand',  'Stand down',              'Short double beep (alert cancelled)',        /stand ?down|all ?clear|secure/],
+  ['close',  'Close panel',             'Short close / cancel chirp',                 /close|panel ?shut|dismiss/],
+  ['logout', 'Disconnect', 'Power down / computer cancel',               /log ?out|disconnect|power(ing)? ?down|shut ?down|cancel/],
+  ['engage', 'Engage button',           'Helm "engage" console tone',                 /engage|helm/],
+  ['panel',  'Open controls',           'Access granted / input OK panel chirp',      /panel|access|input ?ok|key ?ok|granted|open/],
+  ['on',     'Device on',               'Console activate / processing chirp',        /\bon\b|activat|power ?up|process|enable/],
+  ['off',    'Device off',              'Console deactivate chirp',                   /\boff\b|deactivat|disable/],
+  ['slide',  'Slider move',             'Short keypress tick',                        /slide|slider|tick|key ?press|click/],
+  ['nav',    'Deck / menu change',      'Computer beep (menu select)',                /nav|menu|select|computer ?beep|beep ?2/],
+  ['tap',    'Button tap',              'Single LCARS console beep',                  /tap|button|key ?beep|console|beep|bleep|chirp|lcars/],
+];
+const slotName=k=>(SLOTS.find(x=>x[0]===k)||[k,k])[1];
+/* Exact TrekCore file names (TNG set) -> slot, checked before the keyword rules */
+const KNOWN_SND={tng_red_alert1:'alert',incoming_hail1:'hail',hailalert_1:'hail',tng_phaser_clean:'phaser',tng_torpedo_clean:'torpedo',
+  tng_warp_out1:'warp',tng_chirp_clean:'listen',denybeep1:'error',input_failed_clean:'error',tng_poweringdown:'logout',computerbeep_3:'engage',
+  input_ok_1_clean:'panel',keyok1:'on',keyok2:'off',keyok3:'slide',computerbeep_1:'nav',computerbeep_2:'tap'};
+for(const k of ['alert','yellow','hail','phaser','torpedo','warp','listen','error','stand','close','logout','engage','panel','on','off','slide','nav','tap'])KNOWN_SND[k]=k; // a file named after the effect (close.mp3) also maps
+function matchSlot(fname,taken){
+  const stem=fname.toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/\s*\(\d+\)$/,'');
+  if(KNOWN_SND[stem]&&!(taken&&taken.has(KNOWN_SND[stem])))return KNOWN_SND[stem];
+  const n=' '+fname.toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/[_\-.()\[\]]+/g,' ').replace(/\d+/g,' $& ')+' ';
+  for(const [k,,,re] of SLOTS) if(re.test(n)&&!(taken&&taken.has(k)))return k;
+  return '';
+}
+/* Play a user-loaded clip for a slot. Returns the source node (so loops can be stopped) or null. */
+function playCustom(k,loop){
+  if(!cfg.sounds||!custom[k])return null;
+  try{const c=audio(),s=c.createBufferSource();s.buffer=custom[k];s.loop=!!loop;s.connect(master);s.start(c.currentTime+.02);return s}catch(e){return null}
+}
+let master;
+function audio(){
+  if(!actx){
+    actx=new (window.AudioContext||window.webkitAudioContext)();
+    // iOS 17+: play through the speaker even when the ring/silent switch is on
+    try{ if(navigator.audioSession) navigator.audioSession.type='playback' }catch(e){}
+    const comp=actx.createDynamicsCompressor();
+    master=actx.createGain(); master.connect(comp).connect(actx.destination);
+  }
+  master.gain.value=(cfg.volume??70)/100;
+  if(actx.state!=='running') actx.resume();
+  return actx;
+}
+// Unlock audio on the very first touch/click anywhere (required by iOS & Chrome)
+let wakeLock=null;
+async function applyWake(){ try{ if(cfg.keepAwake&&'wakeLock' in navigator&&document.visibilityState==='visible'){ if(!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})} }
+  else if(!cfg.keepAwake&&wakeLock){await wakeLock.release();wakeLock=null} }catch(e){} }
+document.addEventListener('visibilitychange',applyWake); document.addEventListener('click',applyWake,{capture:true});
+function linkStatus(msg){const el=document.getElementById('linkChip');if(!el)return;el.textContent=msg||'';el.classList.toggle('hidden',!msg)}
+window.addEventListener('online',()=>{ if(adapter===HA&&!HA.live&&!HA.closing){HA.retryIn=300;HA.retry()} });
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&adapter===HA&&HA.ws&&!HA.closing){
+  if(HA.ws.readyState!==1){ if(HA.live){HA.live=false;HA.dropped()} else {HA.retryIn=300;HA.retry()} } else { try{HA.send({type:'ping'})}catch(e){} } } });
+function unlockAudio(){
+  if(actx&&actx.state==='running'){updateSoundChip();return}
+  try{const c=audio();const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0);
+    c.resume&&c.resume().then(updateSoundChip,updateSoundChip)}catch(e){}
+}
+['pointerdown','pointerup','click','touchend','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true}));
+function updateSoundChip(){const el=document.getElementById('sndChip');if(!el)return;
+  el.classList.toggle('hidden',!!(!cfg.sounds||(actx&&actx.state==='running')))}
+
+/* Original "warp jump": an engine hum that rises, then a filtered whoosh. Returns its length in ms. */
+function playWarp(){
+  if(!cfg.sounds)return 0;
+  if(custom.warp){playCustom('warp');return Math.round(custom.warp.duration*1000)}
+  try{ const c=audio(), t=c.currentTime+.03, out=c.createGain(); out.gain.value=.9; out.connect(master);
+    // rising engine hum
+    const o1=c.createOscillator(),o2=c.createOscillator(),g=c.createGain(); o1.type='sawtooth';o2.type='sine';
+    o1.frequency.setValueAtTime(48,t);o1.frequency.exponentialRampToValueAtTime(220,t+1.9);
+    o2.frequency.setValueAtTime(96,t);o2.frequency.exponentialRampToValueAtTime(880,t+1.9);
+    const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(300,t);lp.frequency.exponentialRampToValueAtTime(4000,t+1.9);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+1.6);g.gain.exponentialRampToValueAtTime(.0001,t+2.15);
+    o1.connect(lp);o2.connect(lp);lp.connect(g).connect(out);o1.start(t);o2.start(t);o1.stop(t+2.2);o2.stop(t+2.2);
+    // whoosh: noise through a sweeping band-pass
+    const len=c.sampleRate*1.6,buf=c.createBuffer(1,len,c.sampleRate),dat=buf.getChannelData(0);for(let i=0;i<len;i++)dat[i]=Math.random()*2-1;
+    const n=c.createBufferSource();n.buffer=buf;const bp=c.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.4;
+    const ng=c.createGain(),t2=t+1.75;bp.frequency.setValueAtTime(600,t2);bp.frequency.exponentialRampToValueAtTime(5200,t2+.35);bp.frequency.exponentialRampToValueAtTime(300,t2+1.4);
+    ng.gain.setValueAtTime(.0001,t2);ng.gain.exponentialRampToValueAtTime(.55,t2+.25);ng.gain.exponentialRampToValueAtTime(.0001,t2+1.45);
+    n.connect(bp).connect(ng).connect(out);n.start(t2);n.stop(t2+1.5);
+    // bright "flash" chirp at the jump
+    const f=c.createOscillator(),fg=c.createGain();f.type='sine';f.frequency.setValueAtTime(1800,t2);f.frequency.exponentialRampToValueAtTime(3600,t2+.15);
+    fg.gain.setValueAtTime(.0001,t2);fg.gain.exponentialRampToValueAtTime(.12,t2+.02);fg.gain.exponentialRampToValueAtTime(.0001,t2+.3);f.connect(fg).connect(out);f.start(t2);f.stop(t2+.32);
+    return 3300;
+  }catch(e){return 0}
+}
+function playPhaser(){ if(!cfg.sounds)return; if(playCustom('phaser'))return; try{ const c=audio(),t=c.currentTime+.02,dur=1.1,out=c.createGain();out.gain.value=.5;out.connect(master);
+  const o=c.createOscillator(),lfo=c.createOscillator(),lg=c.createGain(),g=c.createGain(),bp=c.createBiquadFilter();
+  o.type='sawtooth';o.frequency.setValueAtTime(1500,t);o.frequency.linearRampToValueAtTime(1150,t+dur);
+  lfo.frequency.value=34;lg.gain.value=90;lfo.connect(lg).connect(o.frequency);
+  bp.type='bandpass';bp.frequency.value=1700;bp.Q.value=1.2;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.04);g.gain.setValueAtTime(.35,t+dur-.15);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(bp).connect(g).connect(out);o.start(t);lfo.start(t);o.stop(t+dur+.05);lfo.stop(t+dur+.05) }catch(e){} }
+function playTorpedo(){ if(!cfg.sounds)return; if(playCustom('torpedo'))return; try{ const c=audio(),t=c.currentTime+.02,out=c.createGain();out.gain.value=.7;out.connect(master);
+  const th=c.createOscillator(),tg=c.createGain();th.type='sine';th.frequency.setValueAtTime(180,t);th.frequency.exponentialRampToValueAtTime(40,t+.35);
+  tg.gain.setValueAtTime(.6,t);tg.gain.exponentialRampToValueAtTime(.0001,t+.4);th.connect(tg).connect(out);th.start(t);th.stop(t+.42);
+  const w=c.createOscillator(),wg=c.createGain();w.type='triangle';w.frequency.setValueAtTime(300,t+.1);w.frequency.exponentialRampToValueAtTime(2400,t+.9);
+  wg.gain.setValueAtTime(.0001,t+.1);wg.gain.exponentialRampToValueAtTime(.18,t+.3);wg.gain.exponentialRampToValueAtTime(.0001,t+1);w.connect(wg).connect(out);w.start(t+.1);w.stop(t+1.05);
+  const len=c.sampleRate*.9,buf=c.createBuffer(1,len,c.sampleRate),dd=buf.getChannelData(0);for(let i=0;i<len;i++)dd[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);
+  const n=c.createBufferSource();n.buffer=buf;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;const ng=c.createGain();ng.gain.value=.5;
+  n.connect(lp).connect(ng).connect(out);n.start(t+.95) }catch(e){} }
+const custom={};   // name -> AudioBuffer (user-loaded sounds)
+function beep(name){
+  if(!cfg.sounds)return;
+  try{
+    const c=audio(); let t=c.currentTime+.02;
+    if(custom[name]){const s=c.createBufferSource();s.buffer=custom[name];s.connect(master);s.start(t);return}
+    const s=SFX[name]||SFX.tap, vol=.35;
+    const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;lp.Q.value=.7;lp.connect(master);
+    if(s.sweep){
+      for(let i=0;i<2;i++){const o=c.createOscillator(),g=c.createGain();o.type=s.w;
+        o.frequency.setValueAtTime(320,t);o.frequency.exponentialRampToValueAtTime(950,t+.5);
+        g.gain.setValueAtTime(vol*.8,t);g.gain.linearRampToValueAtTime(0,t+.55);
+        o.connect(g).connect(lp);o.start(t);o.stop(t+.56);t+=.65}
+      return;
+    }
+    for(const [f1,f2,d] of s.n){
+      if(f1){for(const det of [-6,6]){ // two slightly detuned voices = richer "panel" tone
+          const o=c.createOscillator(),g=c.createGain();o.type=s.w;o.detune.value=det;
+          o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d*.9);
+          g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol/2,t+.004);
+          g.gain.setValueAtTime(vol/2,t+d*.6);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+          o.connect(g).connect(lp);o.start(t);o.stop(t+d+.02)}}
+      t+=d*.95;
+    }
+  }catch(e){console.log('audio',e)}
+}
+
+/* ---- Custom sound storage (IndexedDB, this browser only) ---- */
+const idb={db:null,
+  open(){return new Promise(r=>{try{const q=indexedDB.open('lcars-sfx',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');
+    q.onsuccess=()=>{this.db=q.result;r(this.db)};q.onerror=()=>r(null)}catch(e){r(null)}})},
+  async put(k,v){const d=this.db||await this.open();if(!d)return;d.transaction('s','readwrite').objectStore('s').put(v,k)},
+  async del(k){const d=this.db||await this.open();if(!d)return;d.transaction('s','readwrite').objectStore('s').delete(k)},
+  async all(){const d=this.db||await this.open();if(!d)return{};return new Promise(r=>{const out={},cur=d.transaction('s').objectStore('s').openCursor();
+    cur.onsuccess=e=>{const c=e.target.result;if(c){out[c.key]=c.value;c.continue()}else r(out)};cur.onerror=()=>r({})})}
+};
+const rawCustom={}; // name -> ArrayBuffer, decoded lazily once audio is unlocked
+async function decodeCustom(){
+  for(const [k,buf] of Object.entries(rawCustom)){ if(custom[k])continue;
+    try{custom[k]=await audio().decodeAudioData(buf.slice(0))}catch(e){} }
+  for(const [k,buf] of Object.entries(serverRaw)){ if(custom[k]||rawCustom[k])continue;
+    try{custom[k]=await audio().decodeAudioData(buf.slice(0))}catch(e){} }
+}
+/* ---- Server sound pack: clips kept on Home Assistant in config/www/sounds (served at /local/sounds/).
+   Loaded automatically on every device. A clip loaded on this device (Config → Sound) takes priority. ---- */
+const serverRaw={}, serverNames={}; let serverPack={state:'off',found:0,folder:''};
+function sndFolder(){return (cfg.sndFolder||'sounds/').replace(/^\/?/,'').replace(/\/?$/,'/')}
+async function loadServerPack(){
+  for(const k of Object.keys(serverRaw)){delete serverRaw[k];delete serverNames[k];if(!rawCustom[k])delete custom[k]}
+  serverPack={state:'off',found:0,folder:sndFolder()};
+  if(cfg.srvSounds===false||!/^https?:$/.test(location.protocol))return;
+  serverPack.state='loading';
+  const base=new URL(sndFolder(),location.href).href;
+  // optional sounds.json {"alert":"my_klaxon.mp3", ...}; otherwise look for the standard TrekCore names
+  let map=null;
+  try{const r=await fetch(base+'sounds.json',{cache:'no-cache'}); if(r.ok)map=await r.json()}catch(e){}
+  const cands={};
+  if(map){for(const [k,f] of Object.entries(map))cands[k]=[f]}
+  else{for(const [f,k] of Object.entries(KNOWN_SND)){(cands[k]=cands[k]||[]); if(f===k)cands[k].unshift(f+'.mp3'); else cands[k].push(f+'.mp3')}}
+  if(!map){cands.close.push('keyok2.mp3');cands.stand.push('keyok1.mp3')} // short key beep from the standard pack
+  await Promise.all(Object.entries(cands).map(async([k,list])=>{
+    for(const f of list){ try{const r=await fetch(base+encodeURIComponent(f).replace(/%2F/g,'/'),{cache:'no-cache'});
+      if(!r.ok||!/audio|octet|mpeg|wav|mp4/.test(r.headers.get('content-type')||'audio'))continue;
+      serverRaw[k]=await r.arrayBuffer();serverNames[k]=f;serverPack.found++;return}catch(e){} } }));
+  serverPack.state=serverPack.found?'ok':'none';
+  if(actx&&actx.state==='running')await decodeCustom();
+  if(view==='cfg')renderCfg();
+}
+let engageSong=null; // {name, blob}
+idb.all().then(o=>{for(const [k,v] of Object.entries(o)){ if(k==='engage-song')engageSong=v; else rawCustom[k]=v }}).then(()=>loadServerPack());
+document.addEventListener('pointerdown',()=>decodeCustom(),{once:true,capture:true});
+
+/* ============ UI ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let selDeck=null;
+let view='login', group='ALL', editing=false, chosen='', alerting=false, alertTimer=null;
+let yellow=false, prevView='dash', alertSrc=null;
+function stopAlertSound(){clearInterval(alertTimer);if(alertSrc){try{alertSrc.stop()}catch(e){} alertSrc=null}}
+function setAlert(on){            // RED ALERT: klaxon, red lights, tactical display
+  stopAlertSound();
+  if(on){ if(!alerting&&view!=='tactical')prevView=view==='cfg'||view==='comms'?'dash':view; alerting=true; yellow=false; closePanel();
+    if(custom.alert) alertSrc=playCustom('alert',true);
+    else { beep('alert',true); alertTimer=setInterval(()=>beep('alert',true),1500) }
+    alertLightsOn('red'); view='tactical' }
+  else { alerting=false; beep('stand'); alertLightsOff(); if(view==='tactical')view=prevView||'dash' }
+  render();
+}
+function setYellow(on){           // YELLOW ALERT: amber lights pulse slowly, no klaxon
+  stopAlertSound();
+  if(on){ if(alerting){alerting=false; if(view==='tactical')view=prevView||'dash'} yellow=true; beep('yellow'); if(!custom.yellow)setTimeout(()=>yellow&&beep('yellow'),900); alertLightsOn('yellow') }
+  else { yellow=false; beep('stand'); alertLightsOff() }
+  render();
+}
+/* Red Alert lights: chosen rooms (default: hallway / landing / entrance) flash red, then go back to how they were */
+let alertSnap=null, alertFlash=null;
+function alertRooms(){ const chosen=cfg.alertRooms; return chosen&&chosen.length?groups().filter(r=>chosen.includes(r)):groups().filter(r=>/hall|landing|entr|porch|corridor/i.test(r)) }
+function alertLights(){ const out=[];
+  for(const r of alertRooms()){ const ls=devices.filter(d=>d.group===r&&d.kind==='light'); const g=ls.find(d=>d.isGroup);
+    if(g)out.push(g); else out.push(...ls) }
+  return out }
+function alertLightsOn(level='red'){
+  if(cfg.alertLights===false||!adapter)return; const ls=alertLights(); if(!ls.length)return;
+  const hs=level==='red'?[0,100]:[40,100];
+  if(!alertSnap)alertSnap=ls.map(d=>({id:d.id,on:d.on,level:d.level,hs:d.hs,kelvin:d.kelvin,cmode:d.cmode,members:d.members?d.members.map(m=>{const x=devices.find(y=>y.id===m);return x&&{id:x.id,on:x.on}}).filter(Boolean):null}));
+  clearInterval(alertFlash);
+  if(level==='yellow'){ // slow amber "breathing" on every light, including Hue
+    let hi=true; const step=()=>{ ls.forEach(d=>adapter.act(d.id,'tint',{hs,level:hi?100:30})); hi=!hi };
+    step(); alertFlash=setInterval(step,3000); return }
+  const hue=ls.filter(d=>d.plat==='hue'||d.demo||adapter===Demo), other=ls.filter(d=>!hue.includes(d));
+  const hueFlash=()=>hue.forEach(d=>adapter.act(d.id,'redflash'));   // Hue's own alert effect lasts ~15 s
+  let hi=true, tick=0; const step=()=>{ other.forEach(d=>adapter.act(d.id,'tint',{hs,level:hi?100:15})); hi=!hi; if(tick++%9===0)hueFlash() };
+  step(); alertFlash=setInterval(step,1400);
+}
+function alertLightsOff(){
+  clearInterval(alertFlash); alertFlash=null; if(!alertSnap||!adapter){alertSnap=null;return}
+  for(const s of alertSnap){
+    if(!s.on){adapter.act(s.id,'flash','none');adapter.act(s.id,'restore',{off:true,level:s.level||100,hs:s.cmode!=='ct'&&s.hs?s.hs:null,kelvin:(s.cmode==='ct'||!s.hs)&&s.kelvin?s.kelvin:null});continue}
+    adapter.act(s.id,'flash','none'); adapter.act(s.id,'restore',{level:s.level||100,hs:s.cmode!=='ct'&&s.hs?s.hs:null,kelvin:(s.cmode==='ct'||!s.hs)&&s.kelvin?s.kelvin:null});
+  }
+  alertSnap=null;
+}
+
+function applyCfg(){document.documentElement.dataset.size=cfg.size||'compact';document.body.className=(cfg.theme?'theme-'+cfg.theme:'')+(cfg.btnStyle==='classic'?'':' console')+(editing?' editing':'')+(alerting?' alerting':'')+(yellow?' yellowing':'');$('#alertLbl').textContent=alerting?'Red Alert':'Yellow Alert';$('#appTitle').textContent=cfg.title}
+const DEFAULT_DECK='Main Deck';
+/* Enterprise-D deck plan: decks ordered top (bridge) to bottom (engineering), with rooms matched by keyword */
+const ENT_D={bridge:'Deck 1 · Main Bridge',quarters:'Crew Quarters',transporter:'Transporter Room',tenfwd:'Deck 10 · Ten Forward',
+  holodeck:'Deck 11 · Holodecks',sickbay:'Deck 12 · Sickbay',arboretum:'Arboretum',engineering:'Deck 36 · Main Engineering',shuttle:'Shuttlebay'};
+const ENT_D_ORDER=['bridge','quarters','transporter','tenfwd','holodeck','sickbay','arboretum','engineering','shuttle'];
+const ENT_D_MATCH=[
+  ['bridge',/office|study|desk|\bwork/i],
+  ['sickbay',/bath|en-?suite|shower|toilet|\bwc\b|cloak/i],
+  ['arboretum',/garden|patio|\byard|outside|outdoor|terrace|conservatory|greenhouse/i],
+  ['shuttle',/garage|drive|\bcars?\b|\bev\b|parking|carport/i],
+  ['quarters',/bed|nursery|guest|\bkids?\b|child|dressing|\bloft\b/i],
+  ['transporter',/hall|porch|entr|front|landing|stair|\bdoor|security|doorbell|ring/i],
+  ['tenfwd',/kitchen|dining|diner|\bbar\b|breakfast|pantry/i],
+  ['holodeck',/lounge|living|sitting|family|\btv\b|media|cinema|\bgames?\b|play|\bsnug\b|\bden\b/i],
+  ['engineering',/engine|machine|mechanical|utility|energy|heating|hot water|solar|battery|boiler|\bplant\b|laundry|cellar|basement|attic|server|network|unassigned/i],
+];
+function entDeckFor(room){for(const [k,re] of ENT_D_MATCH)if(re.test(room))return ENT_D[k];return null}
+function autoLayout(){ if(adapter!==HA)return; const lay=L(); if(lay.useFloors||lay.entd||lay.decks.length||Object.keys(lay.roomDeck).length)return; applyEntD() }
+function applyEntD(){
+  pinDecks(); const lay=L(), unmatched=[];
+  for(const r of groups()){const d=entDeckFor(r); if(d)lay.roomDeck[r]=d; else {lay.roomDeck[r]=ENT_D.quarters; unmatched.push(r)}}
+  // the whole ship is shown, even decks with no rooms yet
+  lay.decks=[...ENT_D_ORDER.map(k=>ENT_D[k]), ...lay.decks.filter(d=>!Object.values(ENT_D).includes(d)&&d!==DEFAULT_DECK&&roomsIn(d).length)];
+  lay.entd=true; saveCfg(); return unmatched;
+}
+// Layout (decks, room→deck, room order) is kept separately for each source, so Demo settings don't leak into Home Assistant
+function L(){const k=adapter===HA?'ha':'demo';cfg.lay=cfg.lay||{};return cfg.lay[k]||(cfg.lay[k]={decks:[],roomDeck:{},order:[]})}
+// Any "Engine Room" / "Engineering" style deck is folded into Deck 36 · Main Engineering
+function normDeck(n){return n&&n!==ENT_D.engineering&&/engine/i.test(n)?ENT_D.engineering:n}
+function deckOf(room){
+  if(L().roomDeck[room])return normDeck(L().roomDeck[room]);
+  const d=devices.find(x=>x.group===room&&x.floor); if(d)return normDeck(d.floor);
+  return L().entd?ENT_D.quarters:(L().decks[0]||DEFAULT_DECK);
+}
+function deckList(){
+  const used=[...new Set(groups().map(deckOf))];
+  const list=[...new Set(L().decks.map(normDeck))]; used.forEach(d=>{if(!list.includes(d))list.push(d)});
+  return list;
+}
+function roomsIn(deck){return groups().filter(r=>deckOf(r)===deck)}
+function pinDecks(){ // freeze current layout into cfg before user edits it
+  L().decks=deckList(); groups().forEach(r=>{L().roomDeck[r]=deckOf(r)});
+}
+function groups(){
+  const gs=[...new Set(devices.map(d=>d.group))];
+  return gs.sort((a,b)=>{const ia=L().order.indexOf(a),ib=L().order.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)});
+}
+function nm(d){return cfg.renames[d.id]||d.name}
+
+/* ============ Engage: a customisable special action ============ */
+let engageAudio=null, engaged=false;
+function stopEngage(){ if(engageAudio){engageAudio.pause();URL.revokeObjectURL(engageAudio.src);engageAudio=null} engaged=false; renderSide() }
+async function engage(){
+  const e=cfg.engage;
+  if(engaged){beep('logout');stopEngage();return}
+  try{
+    if(e.type==='warp'){
+      const ms=playWarp(); engaged=true; renderSide(); document.body.classList.add('warping'); setTimeout(()=>document.body.classList.remove('warping'),ms||1500);
+      setTimeout(()=>{ if(!engaged)return;
+        if(engageSong){ engageAudio=new Audio(URL.createObjectURL(engageSong.blob)); engageAudio.volume=Math.min(1,(cfg.volume??70)/100);
+          engageAudio.onended=stopEngage; engageAudio.play().catch(()=>stopEngage()) } else stopEngage() }, Math.max(400,(ms||0)-900));
+      return;
+    }
+    beep('engage');
+    if(e.type==='song'){
+      if(!engageSong){alertNote('No song loaded yet — add one under Config → Engage button.');return}
+      engageAudio=new Audio(URL.createObjectURL(engageSong.blob));
+      engageAudio.volume=Math.min(1,(cfg.volume??70)/100);
+      engageAudio.onended=stopEngage;
+      setTimeout(()=>engageAudio&&engageAudio.play().catch(()=>{alertNote('Playback was blocked by the browser.');stopEngage()}),450);
+      engaged=true;
+    } else {
+      if(adapter!==HA){alertNote('This Engage action needs a Home Assistant connection.');return}
+      if(e.type==='ha_media'){
+        if(!e.haEntity||!e.haMedia){alertNote('Set the speaker and media under Config → Engage button.');return}
+        HA.call('media_player','play_media',{entity_id:e.haEntity,media_content_id:e.haMedia,media_content_type:e.haMediaType||'music'});
+      } else if(e.type==='ha_scene'){
+        if(!e.scene){alertNote('Choose a scene or script under Config → Engage button.');return}
+        const dom=e.scene.split('.')[0];
+        HA.call(dom,dom==='automation'?'trigger':'turn_on',{entity_id:e.scene});
+      }
+    }
+    renderSide();
+  }catch(err){beep('error');alertNote(String(err))}
+}
+
+/* ============ Shore Leave: secure the ship when leaving home ============ */
+let shoreTimer=null;
+function shorePlan(){ const s=cfg.shore, steps=[];
+  const lights=devices.filter(d=>d.kind==='light'&&d.on&&!d.isGroup);
+  if(s.lights)steps.push({label:'Lights off',detail:lights.length?lights.length+' on':'all already off',run:()=>devices.filter(d=>d.kind==='light'&&d.on).forEach(d=>adapter.act(d.id,'set',false))});
+  const heat=devices.filter(d=>d.kind==='climate'&&(d.hvac||[]).includes('auto'));
+  if(s.heating&&heat.length)steps.push({label:'Heating to schedule',detail:heat.map(nm).join(', '),run:()=>heat.forEach(d=>{if(d.boost)adapter.act(d.id,'boost');adapter.act(d.id,'mode','auto')})});
+  const water=devices.filter(d=>d.kind==='water');
+  if(s.water&&water.length)steps.push({label:'Hot water off',detail:water.map(nm).join(', '),run:()=>water.forEach(d=>adapter.act(d.id,'mode','off'))});
+  const locks=devices.filter(d=>d.kind==='lock');
+  if(s.locks&&locks.length)steps.push({label:'Doors locked',detail:locks.map(nm).join(', '),run:()=>locks.filter(d=>!d.on).forEach(d=>adapter.act(d.id,'set',true))});
+  const socks=devices.filter(d=>d.kind==='switch'&&s.sockets.includes(d.id));
+  if(socks.length)steps.push({label:'Sockets off',detail:socks.map(nm).join(', '),run:()=>socks.forEach(d=>adapter.act(d.id,'set',false))});
+  return steps }
+function shoreSnapshot(){ const s=cfg.shore;
+  return {at:Date.now(),
+    lights:s.lights?devices.filter(d=>d.kind==='light'&&d.on&&!d.isGroup).map(d=>({id:d.id,level:d.level,hs:d.cmode!=='ct'&&d.hs?d.hs:null,kelvin:(d.cmode==='ct'||!d.hs)&&d.kelvin?d.kelvin:null})):[],
+    heating:s.heating?devices.filter(d=>d.kind==='climate'&&d.mode).map(d=>({id:d.id,mode:d.mode})):[],
+    water:s.water?devices.filter(d=>d.kind==='water'&&d.mode).map(d=>({id:d.id,mode:d.mode})):[],
+    sockets:devices.filter(d=>d.kind==='switch'&&s.sockets.includes(d.id)&&d.on).map(d=>d.id)} }
+function returnPlan(){ const snap=cfg.shoreSnap||{lights:[],heating:[],water:[],sockets:[]}, steps=[], have=id=>devices.some(d=>d.id===id);
+  const rl=cfg.shore.returnLights||'restore';
+  let lights=[];
+  if(rl==='restore')lights=snap.lights.filter(l=>have(l.id));
+  if(rl==='hall')lights=devices.filter(d=>d.kind==='light'&&!d.isGroup&&/hall|landing|entr|porch/i.test(d.group)).map(d=>({id:d.id,level:80,hs:null,kelvin:d.ct?2700:null}));
+  if(lights.length)steps.push({label:rl==='hall'?'Hallway lights on':'Lights restored',detail:lights.length+' light'+(lights.length>1?'s':''),run:()=>lights.forEach(l=>adapter.act(l.id,'restore',l))});
+  const heat=snap.heating.filter(x=>have(x.id)); if(heat.length)steps.push({label:'Heating restored',detail:heat.map(x=>nm(devices.find(d=>d.id===x.id))+' → '+modeName(x.mode)).join(', '),run:()=>heat.forEach(x=>adapter.act(x.id,'mode',x.mode))});
+  const water=snap.water.filter(x=>have(x.id)); if(water.length)steps.push({label:'Hot water restored',detail:water.map(x=>modeName(x.mode)).join(', '),run:()=>water.forEach(x=>adapter.act(x.id,'mode',x.mode))});
+  const socks=snap.sockets.filter(have); if(socks.length)steps.push({label:'Sockets back on',detail:socks.map(id=>nm(devices.find(d=>d.id===id))).join(', '),run:()=>socks.forEach(id=>adapter.act(id,'set',true))});
+  return steps }
+function endShoreLeave(){
+  const R=$('#report'), steps=returnPlan(); beep('panel'); R.classList.remove('hidden');
+  const away=cfg.shoreSnap?Math.round((Date.now()-cfg.shoreSnap.at)/60000):0;
+  $('#repHead').textContent='Welcome aboard';
+  $('#repBody').innerHTML=(steps.length?steps.map(s=>`<li><b>${esc(s.label)}</b><span>${esc(s.detail)}</span></li>`).join(''):'<li><b>Nothing to restore</b><span>The ship is ready</span></li>')+
+    `<li><b>Doors</b><span>Left locked — unlock when you're in</span></li>`;
+  $('#repGo').classList.remove('hidden'); $('#repGo').textContent='Restore'; $('#repCancel').textContent='Not yet';
+  $('#repGo').onclick=()=>{ steps.forEach(s=>{try{s.run()}catch(e){}}); cfg.shoreActive=false; delete cfg.shoreSnap; saveCfg(); renderSide(); beep('engage');
+    $('#repHead').textContent='Ship restored'; $('#repGo').classList.add('hidden'); $('#repCancel').textContent='Close';
+    $('#repBody').innerHTML=`<li class="ok"><b>Shore leave ended</b><span>${away>=60?Math.floor(away/60)+' h '+(away%60)+' min':away+' min'} away</span></li>`+steps.map(s=>`<li class="ok"><b>${esc(s.label)}</b><span>${esc(s.detail)}</span></li>`).join('');
+    setTimeout(()=>R.classList.add('hidden'),8000) };
+  $('#repCancel').onclick=()=>{beep('off');R.classList.add('hidden')};
+}
+function shoreLeave(){
+  if(cfg.shoreActive){endShoreLeave();return}
+  const R=$('#report'), steps=shorePlan();
+  if(!steps.length){alertNote('Nothing to do — choose what Shore Leave secures under Config → Shore Leave.');return}
+  beep('panel'); R.classList.remove('hidden');
+  let n=cfg.shore.countdown?3:0;
+  const show=()=>{ $('#repHead').textContent=n>0?'Shore leave in '+n:'Securing ship…';
+    $('#repBody').innerHTML=steps.map(s=>`<li><b>${esc(s.label)}</b><span>${esc(s.detail)}</span></li>`).join('');
+    $('#repGo').classList.toggle('hidden',n<=0); $('#repGo').textContent='Secure now'; $('#repCancel').textContent=n>0?'Cancel':'Close' };
+  const run=()=>{ clearInterval(shoreTimer); n=0; show(); cfg.shoreSnap=shoreSnapshot(); cfg.shoreActive=true; saveCfg(); renderSide();
+    steps.forEach(s=>{try{s.run()}catch(e){}}); beep('logout');
+    setTimeout(()=>{ $('#repHead').textContent='Ship secured'; $('#repBody').innerHTML=shoreStatus(); beep('on') },1800);
+    setTimeout(()=>R.classList.add('hidden'),15000) };
+  $('#repGo').onclick=run; $('#repCancel').onclick=()=>{clearInterval(shoreTimer);beep('off');R.classList.add('hidden')};
+  show(); if(n<=0){run();return}
+  clearInterval(shoreTimer); shoreTimer=setInterval(()=>{ n--; if(n<=0)run(); else {beep('tap');show()} },1000);
+}
+function shoreStatus(){
+  const on=devices.filter(d=>d.kind==='light'&&d.on&&!d.isGroup).length, unl=devices.filter(d=>d.kind==='lock'&&!d.on).map(nm);
+  const heat=devices.filter(d=>d.kind==='climate').map(d=>nm(d)+': '+stateText(d)), m=typeof energyMap==='function'?energyMap():{};
+  const soc=m.soc&&devices.find(d=>d.id===m.soc), cam=devices.find(d=>d.kind==='camera');
+  const li=(ok,label,detail)=>`<li class="${ok?'ok':'warn'}"><b>${esc(label)}</b><span>${esc(detail)}</span></li>`;
+  return li(on===0,'Lights',on?on+' still on':'All off')+
+    (devices.some(d=>d.kind==='lock')?li(!unl.length,'Doors',unl.length?'Unlocked: '+unl.join(', '):'Locked'):'')+
+    heat.map(t=>li(true,'Heating',t)).join('')+
+    (soc?li(true,'Battery',Math.round(soc.val)+'%'):'')+
+    (cam?li(true,'Front door camera',cam.camState==='unavailable'?'Offline':'Watching'):'');
+}
+const DECK_TONES=['var(--c3)','var(--c2)','var(--c5)','var(--c4)','var(--c6)','var(--c2)','var(--c3)','var(--c5)','var(--c4)'];
+function deckLabel(dk){const m=/^deck\s*(\d+)\s*·\s*(.+)$/i.exec(dk);
+  return m?`<small class="dno">Deck ${esc(m[1])}</small>${esc(m[2])}`:esc(dk)}
+function renderSide(){
+  const s=$('#side');
+  if(view==='login'){s.innerHTML='<div class="btn on">Access</div><div class="spacer"></div>';return}
+  s.innerHTML=
+    `<div class="sscroll"><button class="btn engage ${engaged?'on':''}" id="bEngage">${engaged?'◼ '+esc(cfg.engage.label):esc(cfg.engage.label)}</button>`+
+    `<button class="btn shore ${cfg.shoreActive?'on':''}" id="bShore">${cfg.shoreActive?'End Shore Leave':'Shore Leave'}</button>`+
+    `<button class="btn tactic ${view==='tactical'?'on':''}" id="bTac">Tactical</button>`+
+    `<button class="btn computer" id="bVoice">🎙 Computer</button>`+
+    `<button class="btn logb ${view==='log'?'on':''}" id="bLog">Ship's Log</button>`+
+    `<button class="btn comms ${view==='comms'?'on':''}" id="bComms">Comms${unreadComms?' ·'+unreadComms:''}</button>`+
+    deckList().filter(dk=>roomsIn(dk).length||(L().entd&&Object.values(ENT_D).includes(dk))).map((dk,i)=>`<button style="--dc:${DECK_TONES[i%DECK_TONES.length]}" class="btn deck ${roomsIn(dk).length?'':'empty'} ${selDeck===dk&&group==='ALL'&&view==='dash'?'on':''}" data-deck="${esc(dk)}">${deckLabel(dk)}</button>`+
+      '').join('')+
+    `<div class="spacer"></div></div><div class="sfix">
+     <button class="btn redalert" id="bAlert">${alerting?'Stand Down':'Red Alert'}</button>
+     <button class="btn yellowalert" id="bYellow">${yellow?'Stand Down':'Yellow Alert'}</button>
+     <button class="btn alt ${editing?'on':''}" id="bEdit">${editing?'Done':'Edit'}</button>
+     <button class="btn alt ${view==='cfg'?'on':''}" id="bCfg">Config</button>
+     <button class="btn danger" id="bOut">Disconnect</button></div>`;
+  s.querySelectorAll('[data-deck]').forEach(b=>b.onclick=()=>{beep('nav');closePanel();selDeck=b.dataset.deck||null;group='ALL';view='dash';render()});
+  s.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{beep('tap');closePanel();group=b.dataset.g;view='dash';render()});
+  $('#bAlert').onclick=()=>setAlert(!alerting);
+  $('#bYellow').onclick=()=>setYellow(!yellow);
+  $('#bTac').onclick=()=>{beep('panel');closePanel();view='tactical';render()};
+  $('#bVoice').onclick=()=>listen('');
+  $('#bLog').onclick=()=>{beep('panel');closePanel();view='log';render()};
+  $('#bComms').onclick=()=>{beep('panel');closePanel();view='comms';unreadComms=0;render()};
+  $('#bEngage').onclick=engage;
+  $('#bShore').onclick=()=>shoreLeave();
+  $('#bEdit').onclick=()=>{beep('panel');editing=!editing;view='dash';render()};
+  $('#bCfg').onclick=()=>{closePanel();beep('panel');view='cfg';render()};
+  $('#bOut').onclick=()=>{closePanel();if(alerting){alerting=false;clearInterval(alertTimer)}if(engaged)stopEngage();beep('logout');HA.stop();HA.session=false;devices=[];selDeck=null;group='ALL';view='login';render()};
+}
+
+
+/* ---------- Vertical slider component ---------- */
+let dragging=false;
+function vsHTML(kind,id,val,min,max,label,extra=''){
+  const p=Math.max(0,Math.min(1,(val-min)/(max-min)));
+  const ticks=[0,.25,.5,.75,1].map(t=>`<i class="tick l" style="--t:${t}"></i><i class="tick r" style="--t:${t}"></i>`).join('');
+  return `<div class="vs ${extra}" style="--p:${p}" tabindex="0" role="slider" aria-orientation="vertical" aria-label="${label}"
+    aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${val}" data-k="${kind}" data-id="${esc(id)}" data-min="${min}" data-max="${max}" data-val="${val}">
+    <i class="cap t"></i><i class="line"></i><i class="fill"></i>${ticks}<i class="cap b"></i>
+    <span class="knob">${val}</span></div>`;
+}
+function bindVS(el,onInput,onCommit){
+  const min=+el.dataset.min,max=+el.dataset.max;let last=+el.dataset.val,lastTick=-1;
+  const set=v=>{v=Math.round(Math.min(max,Math.max(min,v)));last=v;el.dataset.val=v;el.setAttribute('aria-valuenow',v);
+    el.style.setProperty('--p',(v-min)/(max-min));el.querySelector('.knob').textContent=v;
+    const step=Math.floor(v/10);if(step!==lastTick){lastTick=step;beep('slide')}onInput(v)};
+  const fromY=e=>{const r=el.getBoundingClientRect(),rem=parseFloat(getComputedStyle(document.documentElement).fontSize),
+    pad=.65*rem+.75*rem,span=r.height-2*pad;return min+(1-(e.clientY-r.top-pad)/span)*(max-min)};
+  el.addEventListener('pointerdown',e=>{dragging=true;el.classList.add('drag');el.setPointerCapture(e.pointerId);set(fromY(e))});
+  el.addEventListener('pointermove',e=>{if(el.hasPointerCapture(e.pointerId))set(fromY(e))});
+  const end=e=>{el.classList.remove('drag');if(!dragging)return;dragging=false;onCommit(last)};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+  el.addEventListener('keydown',e=>{const d={ArrowUp:5,ArrowRight:5,ArrowDown:-5,ArrowLeft:-5,PageUp:20,PageDown:-20}[e.key];
+    if(d){e.preventDefault();set(last+d);onCommit(last)}});
+}
+
+/* Sensors on the energy deck are hidden (Power Systems shows the key ones); Edit mode shows them, and "Show" keeps one visible */
+function autoHid(d){ return cfg.psHideSensors!==false&&d.kind==='sensor'&&!(cfg.keep||[]).includes(d.id)&&deckOf(d.group)===energyDeck() }
+function isHid(d){ return cfg.hidden.includes(d.id)||autoHid(d) }
+function tile(d){
+  const hid=isHid(d);
+  const act=(d.kind==='light'||d.kind==='switch'||d.kind==='lock'||d.kind==='cover')&&d.on;
+  const ed=`<div class="edit"><button class="pill sm" data-ren="${esc(d.id)}">Rename</button><button class="pill sm" data-hide="${esc(d.id)}">${hid?'Show':'Hide'}</button></div>`;
+  let body='';
+  const lbl={light:['Off','On'],switch:['Off','On'],lock:['Unlocked','Locked'],cover:['Closed','Open']}[d.kind];
+  if(lbl) body=`<div class="st">${d.kind==='light'&&d.on?'On · '+d.level+'%':lbl[+!!d.on]}</div>
+    <div class="row"><button class="pill ${d.on?'on':''}" data-t="${esc(d.id)}">${d.on?lbl[0].replace('Unlocked','Unlock').replace('Closed','Close').replace('Off','Off'):lbl[1].replace('Locked','Lock')}</button>
+    </div>${d.kind==='light'?vsHTML('lv',d.id,d.on?d.level:0,1,100,'Brightness'):''}`;
+  if(d.kind==='climate') body=`<div class="row"><span class="big">${d.cur??'--'}°</span><span class="st">Target ${d.target??'--'}°</span></div>
+    <div class="row"><button class="pill" data-tg="${esc(d.id)}" data-v="-0.5">−</button><button class="pill" data-tg="${esc(d.id)}" data-v="0.5">+</button></div>`;
+  if(d.kind==='sensor') body=`<div class="row"><span class="big">${d.val}</span><span class="st">${esc(d.unit)}</span></div>`;
+  return `<div class="tile ${act||d.kind==='climate'?'active':''} ${hid?'hid':''} ${d.kind==='light'?'has-vs':''}">${ed}<div class="nm">${esc(nm(d))}</div>${body}</div>`;
+}
+
+function modeName(m){return({heat:'Heat',auto:'Schedule',eco:'Schedule',off:'Off',on:'On',cool:'Cool',heat_cool:'Auto',dry:'Dry',fan_only:'Fan'})[m]||String(m||'').replace(/_/g,' ')}
+function modeBtns(d,modes){
+  if(!modes.length&&!d.canBoost)return '';
+  return `<div class="pbtns">${modes.map(m=>`<button class="pbtn half ${d.mode===m&&!d.boost?'on':''}" data-mode="${esc(m)}">${esc(modeName(m))}</button>`).join('')}
+    ${d.canBoost?`<button class="pbtn half ${d.boost?'on':''}" data-boost="1">${d.boost?'Cancel boost':'Boost 1 hr'}</button>`:''}</div>`;
+}
+function stateText(d){
+  if(d.kind==='camera')return d.camState==='unavailable'?'Offline':'Visual feed';
+  if(d.kind==='light')return d.on?'On · '+d.level+'%':'Off';
+  if(d.kind==='switch')return d.on?'On':'Off';
+  if(d.kind==='lock')return d.on?'Locked':'Unlocked';
+  if(d.kind==='cover')return d.on?'Open':'Closed';
+  if(d.kind==='climate')return (d.boost?'Boost · ':d.mode?modeName(d.mode)+' · ':'')+'Target '+(d.target??'--')+'°';
+  if(d.kind==='water')return d.boost?'Boost':modeName(d.mode);
+  if(d.kind==='sensor')return d.val+' '+d.unit;
+  return '';
+}
+function lcode(id){let h=2166136261;for(const c of String(id)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}h>>>=0;
+  return String(h%90+10)+'-'+String((h>>>7)%9000+1000)}
+function devBtn(d){
+  if(d.id===panelId&&view==='dash')return `<div class="ipanel ${d.on||d.boost||d.kind==='climate'?'lit':''}" id="ipanel" data-for="${esc(d.id)}"></div>`;
+  const hid=isHid(d);
+  const cls=d.kind==='sensor'?'sensor':d.kind==='climate'?'climate':d.kind==='camera'?'':(d.on||d.boost?'on':'');
+  const big=d.kind==='climate'?`<span class="big">${d.cur??'--'}°</span>`:d.kind==='sensor'?`<span class="big">${d.val}</span>`:'';
+  const dot=d.kind==='light'&&(d.color||d.ct)&&lightColour(d)?`<i class="cdot" style="background:${lightColour(d)}"></i>`:'';
+  const kc='k-'+d.kind, code=`<span class="code">${lcode(d.id)}</span>`;
+  if(d.isGroup)return `<button class="dbtn grp ${kc} ${cls} ${hid?'hid':''}" data-dev="${esc(d.id)}">${dot}<span class="gl">All lights</span><span class="dn">${esc(nm(d))}</span><span class="ds">${esc(stateText(d))}</span></button>`;
+  return `<button class="dbtn ${kc} ${cls} ${d.kind==='camera'?'cam':''} ${hid?'hid':''} ${big?'hasbig':''}" data-dev="${esc(d.id)}">${big?'':code}${big}${dot}<span class="dn">${esc(nm(d))}</span><span class="ds">${esc(stateText(d))}</span></button>`;
+}
+/* ============ Cameras ============ */
+function demoFrame(label){ // synthetic camera image for the demo ship
+  const c=document.createElement('canvas');c.width=640;c.height=360;const g=c.getContext('2d');
+  const sky=g.createLinearGradient(0,0,0,360);sky.addColorStop(0,'#1b2440');sky.addColorStop(1,'#0b0f1a');g.fillStyle=sky;g.fillRect(0,0,640,360);
+  g.fillStyle='#3a2f28';g.fillRect(0,250,640,110);g.fillStyle='#5c4632';g.fillRect(250,90,140,170);g.fillStyle='#d9a441';g.fillRect(372,170,8,8);
+  g.fillStyle='#ffcc88';g.beginPath();g.arc(470,110,18,0,7);g.fill();
+  for(let i=0;i<1400;i++){g.fillStyle=`rgba(255,255,255,${Math.random()*.08})`;g.fillRect(Math.random()*640,Math.random()*360,2,2)}
+  g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,640,30);g.fillStyle='#ff9900';g.font='bold 18px Antonio, Arial Narrow, sans-serif';
+  g.fillText((label||'VISUAL FEED').toUpperCase()+'  ·  '+new Date().toLocaleTimeString(),12,21);
+  return c.toDataURL('image/jpeg',.8);
+}
+function camSrc(d){ if(!d)return ''; if(d.demo)return demoFrame(nm(d)); if(adapter===HA&&d.pic)return HA.base+d.pic+(d.pic.includes('?')?'&':'?')+'t='+Date.now(); return '' }
+let camTimer=null, hlsObj=null, liveRTC=null;
+function stopCam(){const im=document.querySelector('.camwrap img.hidden');if(im)im.classList.remove('hidden');clearInterval(camTimer);camTimer=null;if(liveRTC){try{liveRTC.stop()}catch(e){}liveRTC=null}if(hlsObj){try{hlsObj.destroy()}catch(e){}hlsObj=null}}
+function startSnapshots(img,id,ms=4000){stopCam();const tick=()=>{const d=devices.find(x=>x.id===id);const s=camSrc(d);if(s)img.src=s};tick();camTimer=setInterval(tick,ms)}
+async function goLive(id,video,note){
+  stopCam(); note.textContent='Opening live feed…';
+  try{
+    if(adapter!==HA)throw 'Live video needs a Home Assistant camera — the demo shows snapshots only.';
+    const d=devices.find(x=>x.id===id);
+    let types=d&&d.stream?[d.stream]:[]; try{ const c=await HA.camCaps(id); if(c.length)types=c }catch(e){}
+    if(types.includes('web_rtc')){
+      video.classList.remove('hidden');
+      try{ liveRTC=await HA.webrtc(id,video,false) }
+      catch(e){ if(/send|recv|audio/i.test(String(e))) liveRTC=await HA.webrtc(id,video,true); else throw e }
+      video.muted=true; await video.play().catch(()=>{}); note.textContent='Live · tap the video for sound'; video.onclick=()=>{video.muted=!video.muted};
+      const img=video.parentNode.querySelector('img'); if(img)img.classList.add('hidden'); return;
+    }
+    const url=await HA.camStream(id); video.classList.remove('hidden');
+    if(video.canPlayType('application/vnd.apple.mpegurl')){video.src=url}
+    else{ if(!window.Hls)await new Promise((ok,bad)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js';s.onload=ok;s.onerror=()=>bad('Could not load the video player');document.head.appendChild(s)});
+      hlsObj=new Hls();hlsObj.loadSource(url);hlsObj.attachMedia(video) }
+    await video.play().catch(()=>{}); note.textContent='Live';
+  }catch(e){ note.textContent=String(e)+' Showing snapshots instead.'; video.classList.add('hidden'); const img=video.parentNode.querySelector('img'); startSnapshots(img,id) }
+}
+
+/* ============ Incoming hail (doorbell) + motion alerts ============ */
+let hailTimer=null, lastAlert=0;
+let contactLog=store.get('lcars.log',[]), unreadComms=0;
+function logContact(kind,label,msg){ contactLog.unshift({t:Date.now(),kind,label:String(label||''),msg:String(msg||'').slice(0,280)}); contactLog=contactLog.slice(0,40);
+  store.set('lcars.log',contactLog); if(view!=='comms'&&kind!=='sent'){unreadComms++;renderSide()} if(view==='comms')renderComms(); if(view==='tactical')renderTactical() }
+function incoming(kind,label,camId,msg,title){
+  logContact(kind==='ding'?'doorbell':kind,label,msg);
+  if(kind!=='message'&&Date.now()-lastAlert<4000)return; lastAlert=Date.now();
+  if(kind==='motion'){ beep('nav');
+    const t=document.createElement('div');t.className='toast';
+    t.innerHTML=`<b>Motion detected</b><span>${esc(label)}</span>${camId?`<img alt="">`:''}`;
+    if(camId){t.querySelector('img').src=camSrc(devices.find(d=>d.id===camId))||''; t.onclick=()=>{t.remove();openPanel(camId)}}
+    document.body.appendChild(t); setTimeout(()=>t.remove(),9000); return;
+  }
+  const H=$('#hail'); H.classList.remove('hidden'); clearTimeout(hailTimer);
+  $('#hailFrom').textContent=label; $('#hailHead').textContent=title||'Incoming hail';
+  const M=$('#hailMsg'); M.classList.toggle('hidden',!msg); M.textContent=msg?String(msg).slice(0,280):'';
+  const img=$('#hailImg'); img.classList.toggle('hidden',!camId); if(camId)img.src=camSrc(devices.find(d=>d.id===camId));
+  $('#hailOpen').classList.toggle('hidden',!camId);
+  $('#hailOpen').onclick=()=>{beep('panel');H.classList.add('hidden');if(camId){const c=devices.find(x=>x.id===camId);view='dash';group='ALL';selDeck=c?deckOf(c.group):null;render();openPanel(camId)}};
+  $('#hailClose').onclick=()=>{beep('close');H.classList.add('hidden')};
+  beep('hail'); if(!custom.hail)setTimeout(()=>{if(!H.classList.contains('hidden'))beep('hail')},2200);
+  hailTimer=setTimeout(()=>H.classList.add('hidden'),60000);
+}
+
+/* Hails sent from Home Assistant (e.g. an iPhone Shortcut when a message arrives).
+   Fire the event "lcars_hail" with any of: from, message, title, camera (entity id), red_alert (true). */
+function hailFromHA(d){
+  const from=String(d.from||d.sender||'Unknown caller').trim()||'Unknown caller';
+  const cam=d.camera&&devices.find(x=>x.id===d.camera);
+  if(d.red_alert===true||d.red_alert==='true'){ if(!alerting)setAlert(true) }
+  incoming(d.kind==='motion'?'motion':'message',from,cam?cam.id:null,d.message||d.text||'',d.title||'Incoming hail');
+}
+
+/* ============ Light colour ============ */
+const SWATCHES=[['Red',[0,90]],['Orange',[28,90]],['Amber',[38,85]],['Gold',[48,70]],['Green',[120,75]],['Teal',[170,70]],['Cyan',[190,80]],['Blue',[225,85]],['Violet',[270,75]],['Pink',[320,60]]];
+const WARMTH=[['Candle',2200],['Warm',2700],['Soft',3000],['Neutral',4000],['Cool',5000],['Daylight',6500]];
+function lightColour(d){ if(!d.on)return null; if(d.cmode==='ct'||(!d.color&&d.ct)){const k=d.kelvin||3000,t=Math.max(0,Math.min(1,(k-2200)/4300));return `hsl(${35+t*175},${80-t*60}%,${70+t*15}%)`}
+  return d.hs?`hsl(${d.hs[0]},${Math.max(40,d.hs[1])}%,60%)`:null }
+
+/* ============ Charts (LCARS-styled SVG) ============ */
+const histCache={};
+function getHist(ids,hours,onReady){
+  const key=ids.join(',')+'|'+hours, c=histCache[key];
+  if(c&&(c.pending||Date.now()-c.at<5*60e3))return c.data||null;
+  histCache[key]={pending:true,data:c&&c.data};
+  (adapter&&adapter.history?adapter.history(ids,hours):Promise.resolve({})).then(d=>{histCache[key]={at:Date.now(),data:d};onReady&&onReady()})
+    .catch(()=>{histCache[key]={at:Date.now(),data:{}}});
+  return c&&c.data||null;
+}
+function downsample(pts,max=300){ if(pts.length<=max)return pts; const b=Math.ceil(pts.length/max),o=[];
+  for(let i=0;i<pts.length;i+=b){const s=pts.slice(i,i+b);o.push([s[0][0],s.reduce((a,p)=>a+p[1],0)/s.length])} return o }
+function chartSVG(allSeries,hours,opts={}){
+  const hidden=opts.hidden||[], series=allSeries.filter(s=>!hidden.includes(s.label));
+  const W=opts.W||640,H=opts.H||230,L=46,R=44,T=12,B=26, now=Date.now(), t0=now-hours*3600e3;
+  const left=series.filter(s=>s.axis!=='r'), right=series.filter(s=>s.axis==='r');
+  const lv=left.flatMap(s=>s.pts.map(p=>p[1])); let lmin=Math.min(0,...lv), lmax=Math.max(...lv,0.1); if(!isFinite(lmax))lmax=1; lmax=lmax+(lmax-lmin)*.08;
+  const X=t=>L+(t-t0)/(now-t0)*(W-L-R), Y=v=>T+(1-(v-lmin)/(lmax-lmin))*(H-T-B), YR=v=>T+(1-v/100)*(H-T-B);
+  let g='';
+  for(let i=0;i<=4;i++){const v=lmin+(lmax-lmin)*i/4,y=Y(v);
+    g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" style="stroke:var(--c6);opacity:.3"/><text x="${L-6}" y="${y+4}" text-anchor="end" class="ax">${+v.toFixed(v<10?1:0)}</text>`;
+    if(right.length)g+=`<text x="${W-R+6}" y="${YR(100*i/4)+4}" class="ax">${25*i}%</text>`}
+  const ticks=W<560?3:(hours<=6?6:hours<=24?6:7);
+  for(let i=0;i<=ticks;i++){const t=t0+(now-t0)*i/ticks,d=new Date(t),x=X(t);
+    const lab=hours>24?d.toLocaleDateString([], {weekday:'short'}):d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    g+=`<line x1="${x}" x2="${x}" y1="${H-B}" y2="${H-B+4}" style="stroke:var(--c3)"/><text x="${x}" y="${H-8}" text-anchor="middle" class="ax">${lab}</text>`}
+  series.forEach((s,i)=>{const P=downsample(s.pts.filter(p=>p[0]>=t0)); if(!P.length)return;
+    const yf=s.axis==='r'?YR:Y, d=P.map((p,j)=>(j?'L':'M')+X(p[0]).toFixed(1)+' '+yf(p[1]).toFixed(1)).join(' ');
+    if(i===0&&s.axis!=='r')g+=`<path d="${d} L${X(P[P.length-1][0])} ${Y(Math.max(lmin,0))} L${X(P[0][0])} ${Y(Math.max(lmin,0))} Z" style="fill:${s.color};opacity:.14"/>`;
+    g+=`<path d="${d}" style="fill:none;stroke:${s.color};stroke-width:${s.axis==='r'?2:2.6};stroke-linejoin:round;${s.axis==='r'?'stroke-dasharray:6 4':''}"/>`});
+  g+=`<line x1="${L}" x2="${L}" y1="${T}" y2="${H-B}" style="stroke:var(--c3);stroke-width:3"/><line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" style="stroke:var(--c3);stroke-width:3"/>`;
+  const unit=left[0]&&left[0].unit||'';
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${esc(series.map(s=>s.label).join(', '))} history">${unit?`<text x="${L+8}" y="${T+12}" class="ax">${esc(unit)}</text>`:''}${g}</svg>
+    <div class="legend">${allSeries.map(s=>opts.toggle
+      ?`<button class="lg ${hidden.includes(s.label)?'off':''}" data-series="${esc(s.label)}" aria-pressed="${!hidden.includes(s.label)}"><i style="background:${s.color}"></i>${esc(s.label)}</button>`
+      :`<span><i style="background:${s.color}"></i>${esc(s.label)}</span>`).join('')}</div>`;
+}
+const RANGES=[[6,'6H'],[24,'24H'],[168,'7D']];
+let panelHours=24;
+
+/* ============ Power Systems (energy overview) ============ */
+const POWER_UNITS={W:1e-3,kW:1,MW:1000};
+function toKW(d,v=d.val){return POWER_UNITS[d.unit]!=null?v*POWER_UNITS[d.unit]:v}
+const ENERGY_ROLES=[['solar','Solar',/pv|solar|generation/i,'p'],['load','House',/load|house|home|consumption power|usage/i,'p'],
+  ['gridIn','Grid import',/grid.*(consum|import)|import|grid power|^grid/i,'p'],['gridOut','Grid export',/feed.?in|export/i,'p'],['soc','Battery',/soc|battery|bat/i,'%'],
+  ['solarDay','Produced today',/^(?=.*(today|daily))(?=.*(pv|solar|generation|production|yield))(?!.*(forecast|estimat))/i,'e'],
+  ['loadDay','Used today',/^(?=.*(today|daily))(?=.*(load|consumption|house|home|usage))(?!.*(grid|forecast))/i,'e'],
+  ['gridInDay','Imported today',/^(?=.*(today|daily))(?=.*(grid.*(consum|import)|import))/i,'e'],
+  ['gridOutDay','Exported today',/^(?=.*(today|daily))(?=.*(feed|export))/i,'e']];
+const ENERGY_UNITS={Wh:1e-3,kWh:1,MWh:1000};
+function autoEnergy(){
+  const sens=devices.filter(d=>d.kind==='sensor'), used=new Set(), out={};
+  for(const [k,,re,ty] of ENERGY_ROLES){
+    const pick=sens.find(d=>!used.has(d.id)&&(ty==='%'?d.unit==='%':ty==='e'?ENERGY_UNITS[d.unit]!=null:POWER_UNITS[d.unit]!=null)&&re.test(d.name+' '+d.id)&&!(k==='gridIn'&&/feed|export/i.test(d.name+d.id)));
+    if(pick){out[k]=pick.id;used.add(pick.id)}
+  }
+  return out;
+}
+function energyMap(){const m=L().energy||{}, a=autoEnergy(), o={};
+  for(const [k] of ENERGY_ROLES){o[k]=m[k]==='none'?null:(m[k]&&devices.find(d=>d.id===m[k])?m[k]:a[k]||null)} return o}
+function energyDeck(){const m=energyMap(), id=m.solar||m.soc||m.load; const d=id&&devices.find(x=>x.id===id); return d?deckOf(d.group):null}
+function powerBlock(){
+  const m=energyMap(), dv=k=>m[k]&&devices.find(d=>d.id===m[k]); if(!dv('solar')&&!dv('soc')&&!dv('load'))return '';
+  const kw=k=>dv(k)?toKW(dv(k)):null, gin=kw('gridIn'), gout=kw('gridOut'), net=gin!=null||gout!=null?(gin||0)-(gout||0):null;
+  const tile=(k,label,val,unit,sub)=>`<button class="psread" ${m[k]?`data-dev="${esc(m[k])}"`:'disabled'}><span class="pl">${label}</span><span class="pv">${val==null?'--':val}<small>${unit}</small></span><span class="ps">${sub||''}</span></button>`;
+  const fmt=v=>v==null?null:(+v).toFixed(Math.abs(v)<10?2:1);
+  const ids=['solar','load','gridIn','gridOut','soc'].map(k=>m[k]).filter(Boolean);
+  const hist=getHist(ids,24,()=>{if(view==='dash'&&!panelId)renderDash()});
+  let chart='<p class="note">Loading 24-hour history…</p>';
+  if(hist){const S=[];const add=(k,label,color,axis)=>{const d=dv(k);if(d&&hist[m[k]])S.push({label,color,axis,unit:axis==='r'?'%':'kW',pts:hist[m[k]].map(p=>[p[0],axis==='r'?p[1]:toKW(d,p[1])])})};
+    add('solar','Solar','var(--c1)');add('load','House','var(--c3)');add('gridIn','Grid import','var(--c4)');add('gridOut','Grid export','var(--c5)');add('soc','Battery %','var(--c2)','r');
+    chart=S.some(s=>s.pts.length)?chartSVG(S,24,{W:Math.round(Math.max(420,Math.min(1300,(($('#main')&&$('#main').clientWidth)||900)-40))),H:200,toggle:true,hidden:cfg.psHidden||[]}):'<p class="note">No history recorded yet — it builds up as Home Assistant collects readings.</p>'}
+  return `<div class="psys"><div class="pshead"><span>Power Systems</span><i></i><b>${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</b></div>
+    <div class="psgrid">${tile('solar','Solar',fmt(kw('solar')),'kW','Generating')}${tile('load','House',fmt(kw('load')),'kW','Consumption')}
+    ${tile(gin!=null?'gridIn':'gridOut','Grid',net==null?null:fmt(Math.abs(net)),'kW',net==null?'':net>0.005?'Importing':net<-0.005?'Exporting':'Idle')}
+    ${tile('soc','Battery',dv('soc')?Math.round(dv('soc').val):null,'%','Charge')}</div>
+    ${dayTotals(m,dv,hist)}
+    <div class="chartbox">${chart}</div>${cfg.sunFc!==false?sunBlock():''}</div>`;
+}
+/* Running totals since midnight: from the "today" meters if Home Assistant has them, otherwise added up from the power readings */
+function integrateKWh(d,pts){ if(!d||!pts||!pts.length)return null; const t0=new Date().setHours(0,0,0,0), now=Date.now(); let e=0, prev=null;
+  for(const p of pts){ if(p[0]<t0){prev=p;continue} if(prev){const a=Math.max(prev[0],t0); e+=Math.max(0,toKW(d,prev[1]))*(p[0]-a)/3600e3} prev=p }
+  if(prev){const a=Math.max(prev[0],t0); e+=Math.max(0,toKW(d,prev[1]))*(now-a)/3600e3} return e }
+function dayTotals(m,dv,hist){
+  const get=(dk,pk)=>{ const d=dv(dk); if(d&&isFinite(+d.val))return {v:(+d.val)*(ENERGY_UNITS[d.unit]??1),src:'meter'};
+    const p=dv(pk); if(p&&hist&&hist[m[pk]]){const v=integrateKWh(p,hist[m[pk]]); if(v!=null)return {v,src:'est'}} return null };
+  const sol=get('solarDay','solar'), use=get('loadDay','load'), gin=get('gridInDay','gridIn'), gout=get('gridOutDay','gridOut');
+  if(!sol&&!use)return '';
+  const f=x=>x?(x.v<10?x.v.toFixed(2):x.v.toFixed(1)):'--', tag=x=>x&&x.src==='est'?' · est.':'';
+  const self=use&&gin&&use.v>0?Math.max(0,Math.min(100,Math.round((1-gin.v/use.v)*100))):null;
+  const t=(k,label,val,unit,sub)=>`<button class="psread" ${m[k]?`data-dev="${esc(m[k])}"`:'disabled'}><span class="pl">${label}</span><span class="pv">${val}<small>${unit}</small></span><span class="ps">${sub}</span></button>`;
+  return `<div class="pshead"><span style="font-size:1.15rem">Today so far</span><i></i></div><div class="psgrid day">
+    ${t(m.solarDay?'solarDay':'solar','Produced',f(sol),'kWh','Solar'+tag(sol))}
+    ${t(m.loadDay?'loadDay':'load','Used',f(use),'kWh','House'+tag(use))}
+    ${gin||gout?t(m.gridInDay?'gridInDay':'gridIn','Grid in / out',`${f(gin)}<small>/</small>${f(gout)}`,'kWh','Import / export'+tag(gin||gout)):''}
+    ${self!=null?t('loadDay','Self-powered',self,'%','From solar &amp; battery'):''}</div>`;
+}
+
+/* ============ Sun forecast (Open-Meteo, free, no key) — when to run things on solar ============ */
+let sunFc=null, sunAt=0, sunBusy=false, sunErr='';
+function sunLoc(){ if(adapter===HA&&HA.loc)return HA.loc; if(adapter===Demo)return {lat:51.5072,lon:-0.1276}; return cfg.sunLoc||null }
+function sunFetch(){
+  const loc=sunLoc(); if(!loc||sunBusy||(sunFc&&Date.now()-sunAt<60*60e3))return;
+  sunBusy=true;
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&daily=sunshine_duration,daylight_duration,shortwave_radiation_sum,weather_code,temperature_2m_max&hourly=shortwave_radiation&timezone=auto&forecast_days=7`;
+  fetch(u).then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{sunFc=j;sunAt=Date.now();sunErr=''}).catch(()=>{sunErr='Forecast unavailable right now (no internet connection?).';sunAt=Date.now()-50*60e3})
+    .finally(()=>{sunBusy=false; if(view==='dash'&&!panelId&&selDeck===energyDeck())renderDash()});
+}
+function fcSensor(re){ const d=devices.find(x=>x.kind==='sensor'&&ENERGY_UNITS[x.unit]!=null&&re.test(x.id+' '+x.name)); return d?(+d.val)*(ENERGY_UNITS[d.unit]??1):null }
+function sunBlock(){
+  sunFetch();
+  const head=`<div class="pshead"><span style="font-size:1.15rem">Solar forecast</span><i></i><b>Sun hours · next 7 days</b></div>`;
+  if(!sunFc)return head+`<p class="note">${sunErr||(sunLoc()?'Loading forecast…':'Home location not known yet — set it in Home Assistant (Settings → System → General).')}</p>`;
+  const D=sunFc.daily, H=sunFc.hourly, nowH=new Date(); const maxR=Math.max(...D.shortwave_radiation_sum,1);
+  const est=[fcSensor(/energy_production_today(?!_remaining)|production.*today/i), fcSensor(/energy_production_tomorrow|production.*tomorrow/i)];
+  const days=D.time.map((day,i)=>{
+    const hrs=(D.sunshine_duration[i]||0)/3600, rad=D.shortwave_radiation_sum[i]||0;
+    // best 3-hour window by sunlight strength (future hours only for today)
+    let best=null; const idx=H.time.map((t,j)=>[t,j]).filter(([t])=>t.startsWith(day)).map(([t,j])=>({h:+t.slice(11,13),r:H.shortwave_radiation[j]||0,t:new Date(t)}));
+    for(let k=0;k+2<idx.length;k++){ if(i===0&&idx[k].t<nowH-3600e3)continue; const sum=idx[k].r+idx[k+1].r+idx[k+2].r; if(sum>0&&(!best||sum>best.sum))best={sum,h:idx[k].h} }
+    const r=hrs>=5?3:hrs>=2.5?2:hrs>=1?1:0;
+    return {day,i,hrs,rad,r,best,est:i<2?est[i]:null};
+  });
+  const top=days.slice().sort((a,b)=>b.rad-a.rad)[0];
+  const name=(d)=>d.i===0?'Today':d.i===1?'Tomorrow':new Date(d.day+'T12:00').toLocaleDateString([], {weekday:'short',day:'numeric'});
+  const win=b=>b?`${String(b.h).padStart(2,'0')}:00–${String(b.h+3).padStart(2,'0')}:00`:'';
+  const label=['Poor','Fair','Good','Excellent'];
+  return head+`<p class="fcsum">Best solar day: <b>${esc(name(top))}</b> — ${top.hrs.toFixed(1)} h sun${top.best?`, strongest ${win(top.best)}`:''}. Run the washing machine, dishwasher or car charging then.</p>
+    <div class="fcgrid">${days.map(d=>`<div class="fcday r${d.r} ${d===top?'best':''}"><span class="fd">${esc(name(d))}</span>
+      <span class="fh">${d.hrs.toFixed(1)}<small>h sun</small></span><span class="fb"><i style="width:${Math.round(d.rad/maxR*100)}%"></i></span>
+      <span class="fr">${label[d.r]}${d.est!=null?` · ~${d.est.toFixed(1)} kWh`:''}</span><span class="fw">${d.best?'Best '+win(d.best):'No useful sun'}</span></div>`).join('')}</div>
+    <p class="note">Sun hours and sunlight strength from Open-Meteo for your home location.${est[0]==null?' Add the Forecast.Solar integration in Home Assistant to see estimated kWh for today and tomorrow.':''}</p>`;
+}
+
+/* Devices in a room: duplicates removed, the room's "all lights" group first, then lights, switches etc. in natural order (2 before 10) */
+const KIND_ORDER={light:0,switch:1,cover:2,lock:3,climate:4,water:5,camera:6,sensor:7};
+function roomDevices(g){
+  const seen=new Map(), out=[];
+  let list=devices.filter(d=>d.group===g);
+  /* Lights that belong to the room's group (e.g. a Hue room) are hidden; the group button controls them all. Shown again in Edit mode. */
+  if(cfg.groupHide!==false&&!editing){
+    const gs=list.filter(d=>d.kind==='light'&&d.isGroup);
+    if(gs.length){
+      const ids=new Set(), names=new Set(); let unknown=false;
+      gs.forEach(x=>{ if(x.members&&x.members.length)x.members.forEach(i=>ids.add(i));
+        else if(x.memberNames&&x.memberNames.length)x.memberNames.forEach(n=>names.add(String(n).toLowerCase()));
+        else unknown=true });
+      list=list.filter(d=>!(d.kind==='light'&&!d.isGroup&&(unknown||ids.has(d.id)||names.has(String(d.name).toLowerCase())||names.has(nm(d).toLowerCase()))));
+    }
+  }
+  for(const d of list){
+    const key=d.kind+'|'+nm(d).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+    if(cfg.dedupe!==false&&seen.has(key)){const prev=seen.get(key); if(d.isGroup&&!prev.isGroup){out[out.indexOf(prev)]=d;seen.set(key,d)} continue}
+    seen.set(key,d); out.push(d);
+  }
+  const roomName=g.toLowerCase();
+  const rank=d=>d.isGroup||(d.kind==='light'&&nm(d).toLowerCase()===roomName)?-1:(KIND_ORDER[d.kind]??9);
+  return out.sort((a,b)=>rank(a)-rank(b)||nm(a).localeCompare(nm(b),undefined,{numeric:true,sensitivity:'base'}));
+}
+/* ============ Replicator orders: the shopping list, shown on Ten Forward ============ */
+let repItems=null, repSub=null, repSubFor=null;
+let demoRep=[{uid:'r1',summary:'Earl Grey tea',status:'needs_action'},{uid:'r2',summary:'Milk',status:'needs_action'},{uid:'r3',summary:'Bread',status:'completed'}];
+function repListId(){ if(adapter===Demo)return 'demo'; const t=HA.todos||[]; if(!t.length)return null;
+  const pick=t.find(x=>x.id===cfg.repList)||t.find(x=>/shopping/i.test(x.id+' '+x.name))||t[0]; return pick.id }
+function repEnsure(){ if(adapter===Demo){repItems=demoRep;return} const id=repListId(); if(!id)return;
+  if(repSub&&repSubFor===id&&HA.subs[repSub])return;
+  if(repSub)HA.unsubscribe(repSub);
+  repSubFor=id; repSub=HA.subscribe({type:'todo/item/subscribe',entity_id:id},ev=>{ repItems=(ev&&ev.items)||[]; if(view==='dash'&&selDeck===ENT_D.tenfwd&&!pressing)renderDash() });
+  HA.send({type:'todo/item/list',entity_id:id},r=>{ if(r&&r.items){repItems=r.items; if(view==='dash'&&selDeck===ENT_D.tenfwd)renderDash()} });
+}
+function repAdd(text){ text=String(text||'').trim(); if(!text)return false; text=text.charAt(0).toUpperCase()+text.slice(1);
+  if(adapter===Demo){demoRep=[{uid:'r'+Date.now(),summary:text,status:'needs_action'},...demoRep];repItems=demoRep;if(view==='dash')renderDash();return true}
+  const id=repListId(); if(!id)return false; HA.call('todo','add_item',{entity_id:id,item:text}); return true }
+function repToggle(uid){ const it=(repItems||[]).find(x=>x.uid===uid); if(!it)return; const st=it.status==='completed'?'needs_action':'completed';
+  if(adapter===Demo){it.status=st;renderDash();return} HA.call('todo','update_item',{entity_id:repListId(),item:uid,status:st}) }
+function repClear(){ if(adapter===Demo){demoRep=demoRep.filter(x=>x.status!=='completed');repItems=demoRep;renderDash();return}
+  HA.call('todo','remove_completed_items',{entity_id:repListId()}) }
+function replicatorBlock(){
+  repEnsure(); const id=repListId();
+  if(!id)return `<div class="psys"><div class="pshead"><span>Replicator orders</span><i></i></div><p class="note">No shopping list found. In Home Assistant: Settings → Devices &amp; services → Add integration → <b>Shopping list</b>, then reconnect.</p></div>`;
+  const items=repItems||[], open=items.filter(x=>x.status!=='completed'), done=items.filter(x=>x.status==='completed');
+  return `<div class="psys rep"><div class="pshead"><span>Replicator orders</span><i></i><b>${open.length} pending</b></div>
+    <div class="repadd"><input id="repIn" placeholder="Add an item…" maxlength="80" autocomplete="off"><button class="pill" id="repAddB">Add</button><button class="pill" id="repMic" title="Say it">🎙 Say it</button></div>
+    ${repItems===null?'<p class="note">Loading…</p>':''}
+    <div class="replistg">${open.map(x=>`<button class="repit" data-rep="${esc(x.uid)}"><i></i>${esc(x.summary)}</button>`).join('')}
+    ${done.map(x=>`<button class="repit done" data-rep="${esc(x.uid)}"><i></i>${esc(x.summary)}</button>`).join('')}</div>
+    ${done.length?'<button class="pill sm" id="repClr">Clear completed</button>':''}</div>`;
+}
+function renderDash(){
+  if(!selDeck&&group==='ALL')selDeck=deckList().find(dk=>roomsIn(dk).length)||null;
+  const room=g=>{ const ds=roomDevices(g); if(!editing&&ds.length&&ds.every(isHid))return ''; return `<h2 class="rec" id="room-${esc(g.replace(/\W+/g,'-'))}"><i class="sq"></i><b class="cd">${lcode(g).replace('-','')}</b><i class="bar"></i><span class="tt">${esc(g)}</span></h2><div class="dgrid">${ds.map(devBtn).join('')}</div>`};
+  const eDeck=energyDeck();
+  const tone=dk=>DECK_TONES[Math.max(0,deckList().filter(x=>roomsIn(x).length||(L().entd&&Object.values(ENT_D).includes(x))).indexOf(dk))%DECK_TONES.length];
+  const deckBlock=dk=>`<div class="deckbar" style="--dc:${tone(dk)}"><span>${esc(dk)}</span></div>`+(dk===eDeck?powerBlock():'')+(dk===ENT_D.tenfwd?replicatorBlock():'')+(dk===ENT_D.bridge&&cfg.logOnBridge!==false?logBlock():'')+roomsIn(dk).map(room).join('');
+  let html;
+  if(group!=='ALL') html=`<div class="deckbar"><span>${esc(deckOf(group))}</span></div>`+room(group);
+  else if(selDeck){const rs=roomsIn(selDeck).filter(r=>{const ds=roomDevices(r);return editing||!ds.length||!ds.every(isHid)});
+    html=deckBlock(selDeck).replace('</span></div>',`</span></div>${rs.length>1?`<div class="roomstrip">${rs.map(r=>`<button class="pill sm" data-jump="room-${esc(r.replace(/\W+/g,'-'))}">${esc(r)}</button>`).join('')}</div>`:''}`)}
+  else html=deckList().filter(dk=>roomsIn(dk).length).map(deckBlock).join('');
+  if(selDeck&&group==='ALL'&&!roomsIn(selDeck).length)html=`<div class="deckbar"><span>${esc(selDeck)}</span></div><p class="note">No rooms on this deck yet. Assign rooms to it in Config → Decks, or name a Home Assistant area so it matches (e.g. "Office" for the Main Bridge, "Garage" or "Driveway" for the Shuttlebay).</p>`;
+  const oldPanel=document.getElementById('ipanel'), ri=document.getElementById('repIn'), riVal=ri?ri.value:'', riFocus=ri&&document.activeElement===ri;
+  $('#main').innerHTML=(editing?'<p class="note">Edit mode: press a device to rename or hide it. Arrange decks and rooms under Config.</p>':'')+
+    (html||'<p class="note">No supported devices found.</p>');
+  const slot=document.getElementById('ipanel');
+  if(slot&&oldPanel&&oldPanel.dataset.for===slot.dataset.for&&oldPanel.innerHTML){ oldPanel.classList.toggle('lit',slot.classList.contains('lit')); oldPanel.classList.remove('anim'); slot.replaceWith(oldPanel) }
+  $('#main').querySelectorAll('[data-dev]').forEach(b=>b.onclick=()=>{beep('panel');openPanel(b.dataset.dev)});
+  const ri2=document.getElementById('repIn'); if(ri2){ ri2.value=riVal; if(riFocus){ri2.focus();ri2.setSelectionRange(riVal.length,riVal.length)}
+    const add=()=>{ if(repAdd(ri2.value)){beep('on');ri2.value=''} };
+    $('#repAddB').onclick=add; ri2.onkeydown=e=>{if(e.key==='Enter')add()}; $('#repMic').onclick=()=>listen('add ');
+    $('#main').querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>{beep('tap');repToggle(b.dataset.rep)});
+    if($('#repClr'))$('#repClr').onclick=()=>{beep('off');repClear()} }
+  $('#main').querySelectorAll('[data-series]').forEach(b=>b.onclick=()=>{const k=b.dataset.series,hs=cfg.psHidden||[];
+    cfg.psHidden=hs.includes(k)?hs.filter(x=>x!==k):[...hs,k];saveCfg();beep('tap');renderDash()});
+  if($('#logOpen'))$('#logOpen').onclick=()=>{beep('panel');view='log';render()};
+  $('#main').querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{beep('tap');const t=document.getElementById(b.dataset.jump);t&&t.scrollIntoView({behavior:'smooth',block:'start'})});
+  if(panelId){ if(document.getElementById('ipanel')||!$('#panel').classList.contains('hidden'))renderPanel() }
+}
+
+/* ---- Device control panel ---- */
+let panelId=null, camOpen=null;
+function openPanel(id){
+  stopCam(); camOpen=null; const prev=document.getElementById('ipanel'); if(prev)prev.innerHTML='';
+  panelId=id;
+  if(view==='dash'&&devBtnVisible(id)){ const m=$('#main'), top=m.scrollTop; renderDash(); m.scrollTop=top;
+    const el=document.getElementById('ipanel'); if(el){const r=el.getBoundingClientRect(),mr=m.getBoundingClientRect(); if(r.bottom>mr.bottom||r.top<mr.top)el.scrollIntoView({block:'nearest'})} }
+  else renderPanel();   // device not on screen (e.g. from Power Systems or a hail): use the overlay
+}
+function devBtnVisible(id){ const d=devices.find(x=>x.id===id); if(!d)return false;
+  if(group!=='ALL')return d.group===group; if(selDeck)return deckOf(d.group)===selDeck; return true }
+function closePanel(){stopCam();camOpen=null;const was=panelId;panelId=null;$('#panel').classList.add('hidden');if(was&&document.getElementById('ipanel')&&view==='dash')renderDash()}
+function BOX(){return document.getElementById('ipanel')||$('#panelBox')}
+function setOn(d,want){if(!!d.on!==want){beep(want?'on':'off');adapter.act(d.id,'toggle')}else beep('tap')}
+function renderPanel(){
+  const d=devices.find(x=>x.id===panelId); if(!d){closePanel();return}
+  if(dragging)return;
+  const pair={light:['On','Off'],switch:['On','Off'],lock:['Lock','Unlock'],cover:['Open','Close']}[d.kind];
+  let ctl='';
+  if(pair) ctl=`<div class="pctl"><div class="pbtns">
+      <button class="pbtn ${d.on?'on':''}" data-set="1">${pair[0]}</button>
+      <button class="pbtn ${!d.on?'on':''}" data-set="0">${pair[1]}</button>
+      <div class="st" style="margin-top:auto">${esc(stateText(d))}</div></div>
+      ${d.kind==='light'?vsHTML('lv',d.id,d.on?d.level:0,1,100,'Brightness','panel'):''}</div>
+      ${d.kind==='light'?`<div class="row" style="gap:.4rem;margin:-.2rem 0 .5rem"><button class="pill sm" data-flash="short">Flash</button><button class="pill sm" data-flash="long">Flash 15 s</button></div>`:''}
+      ${d.kind==='light'&&d.color?`<p class="note">Colour</p><div class="swatches">${SWATCHES.map(([n,hs])=>`<button class="csw" title="${n}" aria-label="${n}" data-hs="${hs}" style="background:hsl(${hs[0]},${hs[1]}%,58%)"></button>`).join('')}</div>`:''}
+      ${d.kind==='light'&&d.ct?`<p class="note">White warmth</p><div class="swatches">${WARMTH.filter(([,k])=>k>=d.minK-100&&k<=d.maxK+100).map(([n,k])=>`<button class="pill sm ${d.cmode==='ct'&&Math.abs((d.kelvin||0)-k)<150?'on':''}" data-k="${k}">${n}</button>`).join('')}</div>`:''}`;
+  if(d.kind==='climate') ctl=`<div class="pctl"><div class="pbtns">
+      <div class="readout">${d.cur??'--'}°<small>now</small></div>
+      <div class="st">Target ${d.target??'--'}°</div>
+      <button class="pbtn half" data-tg="0.5">Warmer +0.5°</button>
+      <button class="pbtn half" data-tg="-0.5">Cooler −0.5°</button></div>
+      ${modeBtns(d,(d.hvac||[]).filter(m=>['heat','auto','off','cool','heat_cool'].includes(m)))}</div>`;
+  if(d.kind==='water') ctl=`<div class="pctl"><div class="pbtns">
+      <div class="readout" style="font-size:2.2rem">${d.boost?'Boost':modeName(d.mode)}</div>
+      <div class="st">Hot water ${d.on||d.boost?'heating':'off'}</div></div>
+      ${modeBtns(d,d.modes||[])}</div>`;
+  if(d.kind==='camera'){
+    if(camOpen===d.id&&BOX().querySelector('.camwrap'))return; // keep the live feed running
+    ctl=`<div class="camwrap"><img alt="${esc(nm(d))} camera"><video class="hidden" playsinline muted controls></video></div>
+      <div class="row" style="flex-wrap:wrap;gap:.4rem;margin:.6rem 0 1rem"><span class="st" id="camNote">Snapshot · refreshes every few seconds</span>
+      <button class="pill sm" id="camLive">Live</button><button class="pill sm" id="camSnap">Snapshot</button>
+      ${d.demo?'<button class="pill sm" id="camDing">Test doorbell</button><button class="pill sm" id="camMotion">Test motion</button>':''}</div>`;
+  }
+  if(d.kind==='sensor'){
+    const hist=getHist([d.id],panelHours,()=>{if(panelId===d.id)renderPanel()});
+    const pts=hist&&hist[d.id]||null;
+    const chart=!pts?'<p class="note">Loading history…</p>':pts.length?chartSVG([{label:nm(d),color:'var(--c1)',unit:d.unit,pts}],panelHours)
+      :'<p class="note">No history recorded for this period yet.</p>';
+    ctl=`<div class="pctl" style="align-items:flex-end"><div class="readout">${d.val}<small>${esc(d.unit)}</small></div>
+      <div class="ranges">${RANGES.map(([hh,l])=>`<button class="pill sm ${panelHours===hh?'on':''}" data-hrs="${hh}">${l}</button>`).join('')}</div></div>
+      <div class="chartbox">${chart}</div>`;
+  }
+  const box=BOX(), inline=box.id==='ipanel';
+  box.innerHTML=`${inline?`<div class="iphead"><span>${esc(nm(d))}</span><i></i><b>${esc(stateText(d))}</b></div>
+    <dl class="rec"><dt>Access code:</dt><dd>${lcode(d.id)}</dd><dt>Comm addr:</dt><dd>${esc(d.id)}</dd>
+      <dt>Location:</dt><dd>${esc(deckOf(d.group)||'')} · ${esc(d.group||'')}</dd><dt>Type:</dt><dd>${esc(d.kind)}</dd><dt>Status:</dt><dd>${esc(stateText(d))}</dd></dl>`:`<h2>${esc(nm(d))}</h2><p class="note">${esc(d.group)}</p>`}${ctl}
+    <div class="pfoot">${editing?`<button class="pbtn half" id="pRen">Rename</button><button class="pbtn half" id="pHide">${isHid(d)?'Show':'Hide'}</button>`:''}
+    <button class="pbtn half ret" id="pRet">${inline?'Close':'Return'}</button></div>`;
+  if(!inline)$('#panel').classList.remove('hidden');
+  if(inline&&!box.dataset.opened){box.dataset.opened='1';box.classList.add('anim');box.addEventListener('animationend',()=>box.classList.remove('anim'),{once:true})}
+  const P=box;
+  if(!inline)box.classList.toggle('wide',d.kind==='sensor'||d.kind==='camera');
+  P.querySelectorAll('[data-hs]').forEach(b=>b.onclick=()=>{beep('tap');adapter.act(d.id,'hs',b.dataset.hs.split(',').map(Number))});
+  P.querySelectorAll('[data-flash]').forEach(b=>b.onclick=()=>{beep('nav');adapter.act(d.id,'flash',b.dataset.flash)});
+  P.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{beep('tap');adapter.act(d.id,'kelvin',+b.dataset.k)});
+  if(d.kind==='camera'){camOpen=d.id;const img=P.querySelector('.camwrap img'),vid=P.querySelector('.camwrap video');startSnapshots(img,d.id);
+    if(adapter===HA&&cfg.camAutoLive!==false)setTimeout(()=>{ if(camOpen===d.id&&$('#camNote'))goLive(d.id,vid,$('#camNote')) },300);
+    $('#camLive').onclick=()=>{beep('engage');goLive(d.id,vid,$('#camNote'))};
+    $('#camSnap').onclick=()=>{beep('tap');vid.pause&&vid.pause();vid.classList.add('hidden');$('#camNote').textContent='Snapshot · refreshes every few seconds';startSnapshots(img,d.id)};
+    if($('#camDing'))$('#camDing').onclick=()=>{closePanel();setTimeout(()=>incoming('ding',nm(d),d.id),300)};
+    if($('#camMotion'))$('#camMotion').onclick=()=>incoming('motion',nm(d),d.id);
+  } else camOpen=null;
+  P.querySelectorAll('[data-hrs]').forEach(b=>b.onclick=()=>{beep('tap');panelHours=+b.dataset.hrs;renderPanel()});
+  P.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>setOn(d,b.dataset.set==='1'));
+  P.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{beep(b.dataset.mode==='off'?'off':'on');adapter.act(d.id,'mode',b.dataset.mode)});
+  P.querySelectorAll('[data-boost]').forEach(b=>b.onclick=()=>{beep(d.boost?'off':'engage');adapter.act(d.id,'boost')});
+  P.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{beep('tap');adapter.act(d.id,'target',+((d.target||20)+ +b.dataset.tg).toFixed(1))});
+  P.querySelectorAll('.vs').forEach(el=>bindVS(el,v=>{},v=>adapter.act(d.id,'level',v)));
+  $('#pRet').onclick=()=>{beep('close');closePanel()};
+  if($('#pRen'))$('#pRen').onclick=()=>ask('Rename device',nm(d),v=>{if(v)cfg.renames[d.id]=v;else delete cfg.renames[d.id];saveCfg();render()});
+  if($('#pHide'))$('#pHide').onclick=()=>{
+    if(cfg.hidden.includes(d.id))cfg.hidden=cfg.hidden.filter(x=>x!==d.id);
+    else if(autoHid(d))cfg.keep=[...(cfg.keep||[]),d.id];
+    else if(d.kind==='sensor'&&(cfg.keep||[]).includes(d.id)&&cfg.psHideSensors!==false&&deckOf(d.group)===energyDeck())cfg.keep=cfg.keep.filter(x=>x!==d.id);
+    else cfg.hidden=[...cfg.hidden,d.id];
+    saveCfg();render()};
+}
+
+function forgetToken(){try{localStorage.removeItem('lcars.hatok')}catch(e){}}
+/* ============ Tactical display (opens on Red Alert) ============ */
+const camCache={}; let tacCamTimer=null, tacRenderAt=0;
+function stopTacCams(){clearInterval(tacCamTimer);tacCamTimer=null}
+function shieldItems(){return devices.filter(d=>d.kind==='lock'||d.kind==='cover')}
+function secured(d){return d.kind==='lock'?!!d.on:!d.on}
+function renderTactical(){
+  tacRenderAt=Date.now();
+  const sh=shieldItems(), up=sh.filter(secured).length, pct=sh.length?Math.round(up/sh.length*100):100;
+  const cams=devices.filter(d=>d.kind==='camera');
+  const perimDecks=[ENT_D.transporter,ENT_D.arboretum,ENT_D.shuttle];
+  const sens=devices.filter(d=>d.kind==='sensor'&&(perimDecks.includes(deckOf(d.group))||/temp|motion|door|window|outside/i.test(nm(d)))).slice(0,8);
+  const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'now':m<60?m+' min':Math.round(m/60)+' h'};
+  $('#main').innerHTML=`<div class="tac">
+    <div class="tachead"><span>Tactical</span><i></i><b>${alerting?'Red alert':yellow?'Yellow alert':'Condition green'} · Shields ${pct}%</b></div>
+    <div class="tacgrid">
+      <section class="tbox tw"><h3>Weapons</h3>
+        <button class="wpn ph" id="fPhaser">Phasers</button><button class="wpn tp" id="fTorp">Photon torpedo</button>
+        <p class="note">Sound and light only — nothing in the house is affected.</p></section>
+      <section class="tbox ts"><h3>Shields <small>${up} of ${sh.length} secure</small></h3>
+        <div class="shbar"><i style="width:${pct}%"></i></div>
+        <div class="shlist">${sh.length?sh.map(d=>`<button class="shitem ${secured(d)?'ok':'open'}" data-shd="${esc(d.id)}"><b>${esc(nm(d))}</b><span>${d.kind==='lock'?(d.on?'Locked':'Unlocked'):(d.on?'Open':'Closed')}</span></button>`).join(''):'<p class="note">No locks, gates or blinds found yet.</p>'}</div>
+        ${sh.length?'<button class="pbtn" id="raiseSh">Raise shields</button>':''}</section>
+      <section class="tbox tc"><h3>Visual</h3>${cams.length?`<div class="tcams">${cams.map(d=>`<button class="tcam" data-dev="${esc(d.id)}"><img data-cam="${esc(d.id)}" alt="${esc(nm(d))}" ${camCache[d.id]?`src="${camCache[d.id]}"`:''}><span>${esc(nm(d))}</span></button>`).join('')}</div>`:'<p class="note">No cameras connected.</p>'}</section>
+      <section class="tbox tn"><h3>Sensor contacts</h3>
+        <ul class="replist">${contactLog.filter(c=>c.kind!=='sent').slice(0,6).map(c=>`<li class="${c.kind==='doorbell'?'warn':''}"><b>${esc(c.kind==='doorbell'?'Doorbell':c.kind==='motion'?'Motion':'Hail')} · ${esc(c.label)}</b><span>${ago(c.t)}</span></li>`).join('')||'<li><b>No contacts</b><span>All quiet</span></li>'}</ul>
+        ${sens.length?`<div class="tsens">${sens.map(d=>`<button class="psread" data-dev="${esc(d.id)}"><span class="pl">${esc(nm(d))}</span><span class="pv">${d.val}<small>${esc(d.unit)}</small></span></button>`).join('')}</div>`:''}</section>
+    </div></div>`;
+  const M=$('#main');
+  $('#fPhaser').onclick=()=>{playPhaser();fx('phaser')};
+  $('#fTorp').onclick=()=>{playTorpedo();fx('torpedo')};
+  M.querySelectorAll('[data-shd]').forEach(b=>b.onclick=()=>{const d=devices.find(x=>x.id===b.dataset.shd);beep(secured(d)?'off':'on');adapter.act(d.id,'set',d.kind==='lock'?!d.on:!d.on)});
+  if($('#raiseSh'))$('#raiseSh').onclick=()=>{beep('engage');shieldItems().filter(d=>!secured(d)).forEach(d=>adapter.act(d.id,'set',d.kind==='lock'))};
+  M.querySelectorAll('[data-dev]').forEach(b=>b.onclick=()=>{beep('panel');openPanel(b.dataset.dev)});
+  // camera snapshots refresh every 5 s while this view is open
+  const refresh=()=>cams.forEach(d=>{const s=camSrc(d);if(!s)return;camCache[d.id]=s;const im=M.querySelector(`img[data-cam="${CSS.escape(d.id)}"]`);if(im)im.src=s});
+  if(!tacCamTimer){refresh();tacCamTimer=setInterval(()=>{if(view==='tactical')refresh();else stopTacCams()},5000)}
+}
+function fx(kind){ const el=document.createElement('div'); el.className='fx '+kind; document.body.appendChild(el); setTimeout(()=>el.remove(),kind==='phaser'?1200:1500) }
+
+/* ============ Ship's Log: family calendar (any Home Assistant calendar — iCloud via CalDAV, Google, Outlook, Local) ============ */
+let logEv=null, logAt=0, logBusy=false, logErr='', logMsg='';
+const LOG_TONES=['var(--c1)','var(--c3)','var(--c2)','var(--c4)','var(--c5)','var(--c6)'];
+function logCals(){ if(adapter===Demo)return [{id:'calendar.family',name:'Family'},{id:'calendar.bins',name:'Bin collections'}];
+  const all=HA.calendars||[], sel=cfg.logCals; return sel&&sel.length?all.filter(c=>sel.includes(c.id)):all }
+function dayKey(d){ d=new Date(d); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0') }
+function demoEvents(){ const t0=new Date(); t0.setHours(0,0,0,0); const at=(dd,h,m)=>new Date(+t0+dd*864e5+(h*60+(m||0))*6e4);
+  return [{cal:'calendar.family',summary:'Swimming lessons',start:at(0,17,30),end:at(0,18,15)},{cal:'calendar.family',summary:'Christmas Eve',start:at(5,0),end:at(6,0),allDay:true},
+    {cal:'calendar.bins',summary:'Blue bin',start:at(2,0),end:at(3,0),allDay:true},{cal:'calendar.family',summary:'Dentist',start:at(2,15,0),end:at(2,15,30),location:'Town centre'},
+    {cal:'calendar.family',summary:'Dinner with friends',start:at(3,19,0),end:at(3,22,0)},{cal:'calendar.family',summary:'Holiday flight',start:at(5,9,40),end:at(5,12,30)}] }
+function logFetch(force){
+  if(logBusy||(!force&&logEv&&Date.now()-logAt<10*60e3))return;
+  if(adapter===Demo){ logEv=logEv&&logAt?logEv:demoEvents(); logAt=Date.now(); return }
+  const cals=logCals(); if(!cals.length){logEv=[];logAt=Date.now();return}
+  logBusy=true; const s=new Date(); s.setHours(0,0,0,0); const e=new Date(+s+14*864e5);
+  HA.send({type:'call_service',domain:'calendar',service:'get_events',target:{entity_id:cals.map(c=>c.id)},
+      service_data:{start_date_time:s.toISOString(),end_date_time:e.toISOString()},return_response:true},r=>{
+    logBusy=false; logAt=Date.now(); const resp=r&&r.response;
+    if(!resp){logErr='Home Assistant did not return the calendar.';logEv=logEv||[];}
+    else { logErr=''; logEv=[]; for(const [cal,v] of Object.entries(resp)) for(const ev of (v&&v.events)||[]){
+      const allDay=!/T/.test(ev.start); logEv.push({cal,summary:ev.summary||'(No title)',location:ev.location||'',allDay,
+        start:allDay?new Date(ev.start+'T00:00'):new Date(ev.start),end:allDay?new Date(ev.end+'T00:00'):new Date(ev.end)}) } }
+    if(view==='log')renderLog(); else if(view==='dash'&&selDeck===ENT_D.bridge&&!panelId)renderDash();
+  });
+}
+function evsOn(day){ const d0=new Date(day+'T00:00'), d1=new Date(+d0+864e5);
+  return (logEv||[]).filter(e=>e.start<d1&&e.end>d0).sort((a,b)=>(b.allDay-a.allDay)||(a.start-b.start)) }
+function calTone(cal){ const i=logCals().findIndex(c=>c.id===cal); return LOG_TONES[Math.max(0,i)%LOG_TONES.length] }
+function calName(cal){ const c=logCals().find(c=>c.id===cal); return c?c.name:cal }
+const hm=d=>d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+function evRow(e,big){ return `<div class="lev ${big?'big':''}" style="--ec:${calTone(e.cal)}"><span class="lt">${e.allDay?'All day':hm(e.start)}</span>
+  <span class="ls">${esc(e.summary)}${e.location?`<small>${esc(e.location)}</small>`:''}</span><span class="lc">${esc(calName(e.cal))}</span></div>` }
+function sunFor(day){ if(!sunFc)return null; const i=sunFc.daily.time.indexOf(day); return i<0?null:(sunFc.daily.sunshine_duration[i]||0)/3600 }
+/* Compact "today" block on the Main Bridge */
+function logBlock(){
+  logFetch(); if(cfg.sunFc!==false)sunFetch();
+  const today=dayKey(new Date()), tom=dayKey(Date.now()+864e5), ev=evsOn(today), evT=evsOn(tom);
+  const cals=logCals();
+  if(adapter===HA&&!cals.length)return `<div class="psys"><div class="pshead"><span>Ship's Log</span><i></i></div><p class="note">No calendar found in Home Assistant yet. See Ship's Log in the side bar for how to add your iCloud calendar.</p></div>`;
+  return `<div class="psys"><div class="pshead"><span>Ship's Log</span><i></i><b>${new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'})}</b></div>
+    ${logEv===null?'<p class="note">Reading the log…</p>':ev.length?ev.map(e=>evRow(e,true)).join(''):'<p class="note">Nothing logged for today.</p>'}
+    ${evT.length?`<p class="note" style="margin-top:.5rem">Tomorrow: ${evT.slice(0,4).map(e=>(e.allDay?'':hm(e.start)+' ')+esc(e.summary)).join(' · ')}${evT.length>4?' …':''}</p>`:''}
+    <button class="pill sm" id="logOpen" style="margin-top:.4rem">Open Ship's Log</button></div>`;
+}
+/* Full view: next 14 days, sun hours on each day, add an entry */
+function renderLog(){
+  logFetch(); if(cfg.sunFc!==false)sunFetch();
+  const cals=logCals(), days=[...Array(14)].map((_,i)=>dayKey(Date.now()+i*864e5));
+  const setup=adapter===HA&&!(HA.calendars||[]).length;
+  const dn=(d,i)=>i===0?'Today':i===1?'Tomorrow':new Date(d+'T12:00').toLocaleDateString([], {weekday:'long',day:'numeric',month:'short'});
+  $('#main').innerHTML=`<div class="logv"><h2>Ship's Log</h2>
+    ${setup?`<div class="eopts"><p class="note"><b>Add your iCloud family calendar to Home Assistant:</b><br>
+      1. On your iPhone or at appleid.apple.com, go to Sign-In and Security → App-Specific Passwords and create one called "Home Assistant".<br>
+      2. In Home Assistant: Settings → Devices &amp; services → Add integration → <b>CalDAV</b>.<br>
+      3. URL <b>https://caldav.icloud.com</b>, your Apple ID email as the username, and the app-specific password. Leave "Verify SSL" on.<br>
+      4. Your iCloud calendars appear as calendar entities. Press Reload below.</p></div>`:''}
+    ${logErr?`<p class="err">${esc(logErr)}</p>`:''}
+    <div class="row" style="flex-wrap:wrap;gap:.4rem;margin:.2rem 0 .8rem">${cals.map(c=>`<span class="pill sm" style="background:${calTone(c.id)};color:#000">${esc(c.name)}</span>`).join('')}
+      <button class="pill sm" id="logRe">Reload</button></div>
+    ${cals.length?`<div class="eopts logadd"><span class="note" style="margin:0">New entry</span>
+      <input id="laT" placeholder="What — e.g. Dentist" maxlength="80" autocomplete="off">
+      <div class="row" style="gap:.4rem;flex-wrap:wrap"><input id="laD" type="date" value="${dayKey(new Date())}" style="width:auto"><input id="laH" type="time" style="width:auto" title="Leave empty for all day">
+      ${cals.length>1?`<select id="laC" style="width:auto">${cals.map(c=>`<option value="${esc(c.id)}" ${cfg.logAddCal===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`:''}
+      <button class="pill on" id="laGo">Log it</button><button class="pill" id="laMic">🎙 Say it</button></div>
+      ${logMsg?`<p class="note">${esc(logMsg)}</p>`:''}</div>`:''}
+    ${logEv===null?'<p class="note">Reading the log…</p>':days.map((d,i)=>{const ev=evsOn(d), sh=sunFor(d);
+      return `<div class="lday ${i===0?'today':''}"><div class="lhd"><span>${dn(d,i)}</span><i></i>${sh!=null?`<b class="${sh>=2.5?'sunny':''}">☀ ${sh.toFixed(1)} h</b>`:''}</div>
+      ${ev.length?ev.map(e=>evRow(e)).join(''):'<p class="note lempty">—</p>'}</div>`}).join('')}
+    <p class="note">Sun hours from the solar forecast — a free sunny day is a good day for washing or charging the car.</p></div>`;
+  $('#logRe').onclick=()=>{beep('tap');logEv=null;logAt=0;logFetch(true);renderLog()};
+  if($('#laGo')){ $('#laGo').onclick=()=>{ const t=$('#laT').value.trim(); if(!t){beep('error');$('#laT').focus();return}
+      logAdd(t,$('#laD').value,$('#laH').value||null,$('#laC')?$('#laC').value:null) };
+    $('#laT').onkeydown=e=>{if(e.key==='Enter')$('#laGo').click()};
+    $('#laMic').onclick=()=>listen('log ');
+    if($('#laC'))$('#laC').onchange=e=>{cfg.logAddCal=e.target.value;saveCfg()} }
+}
+function logAdd(title,date,time,cal,cb){
+  title=title.charAt(0).toUpperCase()+title.slice(1); cal=cal||cfg.logAddCal||(logCals()[0]||{}).id;
+  const finish=(ok,msg)=>{ logMsg=msg; beep(ok?'on':'error'); if(view==='log')renderLog(); cb&&cb(ok,msg) };
+  if(!cal)return finish(false,'No calendar to write to.');
+  let s,e; if(time){ s=new Date(date+'T'+time); e=new Date(+s+60*6e4) } else { s=new Date(date+'T00:00'); e=new Date(+s+864e5) }
+  const when=(time?hm(s)+' ':'')+s.toLocaleDateString([], {weekday:'long',day:'numeric',month:'short'});
+  if(adapter===Demo){ logEv=[...(logEv||[]),{cal,summary:title,start:s,end:e,allDay:!time}]; return finish(true,'Logged: '+title+', '+when+'.') }
+  const data=time?{summary:title,start_date_time:s.toISOString(),end_date_time:e.toISOString()}:{summary:title,start_date:date,end_date:dayKey(e)};
+  HA.send({type:'call_service',domain:'calendar',service:'create_event',target:{entity_id:cal},service_data:data},r=>{
+    if(r){ logAt=0; logFetch(true); finish(true,'Logged: '+title+', '+when+'.') }
+    else finish(false,'That calendar would not take a new entry from Home Assistant. Add it on your phone instead — it will show up here.') });
+}
+/* "add dentist on Tuesday at 3pm to the calendar", "log swimming tomorrow at half five" */
+function parseWhen(txt){
+  let t=' '+txt.toLowerCase()+' ', date=new Date(), time=null; date.setHours(0,0,0,0);
+  const DAYS=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+  if(/ tomorrow /.test(t)){date=new Date(+date+864e5);t=t.replace(/ tomorrow /,' ')}
+  else if(/ today | tonight /.test(t)){t=t.replace(/ (today|tonight) /,' ')}
+  else { const m=/ (?:on |next |this )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday) /.exec(t);
+    if(m){ let k=(DAYS.indexOf(m[1])-date.getDay()+7)%7; if(k===0)k=7; date=new Date(+date+k*864e5); t=t.replace(m[0],' ') }
+    const n=/ (?:on )?(?:the )?(\d{1,2})(?:st|nd|rd|th)?(?: of)?(?: (january|february|march|april|may|june|july|august|september|october|november|december))? /.exec(t);
+    if(n&&(n[2]||/(st|nd|rd|th)/.test(n[0]))){ const mo=n[2]?['january','february','march','april','may','june','july','august','september','october','november','december'].indexOf(n[2]):date.getMonth();
+      let d=new Date(date.getFullYear(),mo,+n[1]); if(d<date)d=n[2]?new Date(date.getFullYear()+1,mo,+n[1]):new Date(date.getFullYear(),mo+1,+n[1]); date=d; t=t.replace(n[0],' ') } }
+  let m=/ at half (one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d{1,2}) /.exec(t);
+  const W={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12};
+  if(m){ let h=W[m[1]]||+m[1]; if(h<8)h+=12; time=String(h).padStart(2,'0')+':30'; t=t.replace(m[0],' ') }
+  else if((m=/ at (\d{1,2})(?:[:.](\d{2}))? ?(am|pm|a\.m\.|p\.m\.)? /.exec(t))||(m=/ at (one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)( o'?clock)? ?(am|pm)? /.exec(t))){
+    let h=W[m[1]]||+m[1], mi=/^\d{2}$/.test(m[2]||'')?+m[2]:0, ap=(m[3]||'').replace(/\./g,'');
+    if(ap==='pm'&&h<12)h+=12; if(ap==='am'&&h===12)h=0; if(!ap&&h>=1&&h<8)h+=12;
+    time=String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0'); t=t.replace(m[0],' ') }
+  return {date:dayKey(date),time,rest:t.replace(/\s+/g,' ').trim()};
+}
+
+/* ============ Communications ============ */
+function notifyTargets(){
+  if(adapter===Demo)return ['alexa_media_kitchen_echo','mobile_app_demo_iphone'];
+  const n=(HA.services&&HA.services.notify)||{}; return Object.keys(n).filter(s=>!/^(notify|persistent_notification|send_message)$/.test(s)).sort();
+}
+function renderComms(){
+  unreadComms=0;
+  const targets=notifyTargets(), sel=cfg.commsTargets||['screens'];
+  const ago=t=>new Date(t).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'});
+  const label=s=>s==='screens'?'All LCARS screens':s.replace(/^alexa_media_/,'Echo: ').replace(/^mobile_app_/,'Phone: ').replace(/_/g,' ');
+  $('#main').innerHTML=`<div class="comms">
+    <h2>Communications</h2>
+    <div class="tbox"><h3>Open a channel</h3>
+      <textarea id="cmMsg" rows="2" placeholder="Message to send…" maxlength="280"></textarea>
+      <div class="swatches" style="margin:.4rem 0">${['Dinner is ready','Come to the bridge','Leaving in 10 minutes','Please call me'].map(q=>`<button class="pill sm" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+      <p class="note">Send to:</p>
+      <div class="swatches">${['screens',...targets].map(s=>`<button class="pill sm ${sel.includes(s)?'on':''}" data-tg2="${esc(s)}">${esc(label(s))}</button>`).join('')}</div>
+      ${targets.length?'':'<p class="note">Only the app\'s own screens are available. Phones appear here once the Home Assistant app is installed on them; Echo speakers appear once Alexa Media Player is set up.</p>'}
+      <button class="pbtn" id="cmSend" style="margin-top:.6rem">Transmit</button></div>
+    <div class="tbox"><h3>Communications log <button class="pill sm" id="cmClear" style="float:right">Clear</button></h3>
+      <ul class="replist">${contactLog.map(c=>`<li class="${c.kind==='sent'?'ok':c.kind==='doorbell'?'warn':''}"><b>${esc(c.kind==='sent'?'Sent → '+c.label:(c.kind==='doorbell'?'Doorbell':c.kind==='motion'?'Motion':'Hail')+' · '+c.label)}${c.msg?`<em>${esc(c.msg)}</em>`:''}</b><span>${ago(c.t)}</span></li>`).join('')||'<li><b>No messages yet</b><span></span></li>'}</ul></div>
+  </div>`;
+  const M=$('#main');
+  M.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{beep('tap');$('#cmMsg').value=b.dataset.q});
+  M.querySelectorAll('[data-tg2]').forEach(b=>b.onclick=()=>{const s=b.dataset.tg2,c=cfg.commsTargets||['screens'];cfg.commsTargets=c.includes(s)?c.filter(x=>x!==s):[...c,s];saveCfg();beep('tap');renderComms()});
+  $('#cmClear').onclick=()=>{contactLog=[];store.set('lcars.log',[]);beep('off');renderComms()};
+  $('#cmSend').onclick=()=>{
+    const msg=$('#cmMsg').value.trim(); if(!msg){beep('error');$('#cmMsg').focus();return}
+    const to=(cfg.commsTargets||['screens']); if(!to.length){beep('error');return}
+    beep('hail');
+    to.forEach(s=>{
+      if(s==='screens'){ const data={from:cfg.title||'Bridge',message:msg,title:'Incoming hail'};
+        if(adapter===HA)HA.send({type:'fire_event',event_type:'lcars_hail',event_data:data}); else setTimeout(()=>hailFromHA(data),400); }
+      else if(adapter===HA){ HA.call('notify',s,Object.assign({message:msg,title:cfg.title||'LCARS'},/^alexa_media/.test(s)?{data:{type:'announce'}}:{})) }
+    });
+    logContact('sent',to.map(label).join(', '),msg); $('#cmMsg').value='';
+  };
+}
+
+/* ============ Voice ("Computer"): speech → app commands or Home Assistant Assist ============ */
+let recog=null;
+function vbar(text,state){ const v=$('#voiceBar'); v.classList.toggle('hidden',!text); v.className='voicebar '+(state||'')+(text?'':' hidden'); $('#vText').textContent=text||'' }
+function speak(text){ if(cfg.voiceReply===false||!text||!('speechSynthesis' in window))return; try{ const u=new SpeechSynthesisUtterance(text);
+  const v=speechSynthesis.getVoices().find(x=>/en-GB/i.test(x.lang)); if(v)u.voice=v; u.rate=1.02; speechSynthesis.cancel(); speechSynthesis.speak(u) }catch(e){} }
+function listen(prefix){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR||!window.isSecureContext){ ask(SR?'Voice needs a secure (https) page — type your command':'Type your command','',t=>{if(t)command((prefix&&!/^add /i.test(t)?prefix:'')+t+(prefix==='add '&&!/list|replicator/i.test(t)?' to the shopping list':''))}); return }
+  if(recog){try{recog.abort()}catch(e){} recog=null; vbar('');return}
+  beep('listen'); recog=new SR(); recog.lang='en-GB'; recog.interimResults=true; recog.maxAlternatives=1;
+  let final=''; vbar('Listening…','listening');
+  recog.onresult=e=>{ let s=''; for(const r of e.results){ s+=r[0].transcript } final=s; vbar(s||'Listening…','listening') };
+  recog.onerror=e=>{ recog=null; if(e.error==='not-allowed'||e.error==='service-not-allowed'){vbar('Microphone blocked — allow it in the browser, or use a secure (https) address','error');beep('error')} else if(e.error!=='aborted'&&e.error!=='no-speech'){vbar('Could not hear that ('+e.error+')','error')} else vbar(''); setTimeout(()=>vbar(''),4000) };
+  recog.onend=()=>{ recog=null; let t=final.trim().replace(/^computer[,\s]*/i,''); if(!t){vbar('');return}
+    if(prefix==='add '&&!/^add /i.test(t))t='add '+t+' to the shopping list'; if(prefix==='log '&&!/^(log|add) /i.test(t))t='log '+t; command(t) };
+  try{recog.start()}catch(e){recog=null;vbar('')}
+}
+async function command(text){
+  const t=text.trim().replace(/^computer[,.!\s]*/i,''), lo=t.toLowerCase(); vbar('“'+t+'”','working');
+  const done=(reply,ok=true)=>{ vbar(reply,ok?'ok':'error'); beep(ok?'on':'error'); speak(reply); setTimeout(()=>vbar(''),6000) };
+  // ship's commands handled by the app itself
+  if(/\bred alert\b/.test(lo)){setAlert(true);return done('Red alert.')}
+  if(/\byellow alert\b/.test(lo)){setYellow(true);return done('Yellow alert.')}
+  if(/stand down|cancel (the )?alert|condition green/.test(lo)){if(alerting)setAlert(false);if(yellow)setYellow(false);return done('Standing down.')}
+  if(/^engage\b|\bengage$/.test(lo)){engage();return done('Engaging.')}
+  if(/end shore leave|welcome (me )?(back|aboard)/.test(lo)){if(cfg.shoreActive)endShoreLeave();return done(cfg.shoreActive?'Welcome aboard.':'Shore leave is not active.')}
+  if(/shore leave/.test(lo)){shoreLeave();return done('Preparing for shore leave.')}
+  if(/(tactical|weapons)( display| view)?$/.test(lo)){view='tactical';render();return done('Tactical.')}
+  if(/fire phasers?/.test(lo)){view='tactical';render();playPhaser();fx('phaser');return done('Firing.')}
+  if(/(fire|launch) (a )?(photon )?torpedo/.test(lo)){view='tactical';render();playTorpedo();fx('torpedo');return done('Torpedo away.')}
+  const lg=/^(?:please )?(?:add|put|log|book|schedule)\s+(.+?)\s+(?:to|on(?:to)?|in(?:to)?)\s+(?:the |my )?(?:family )?(?:calendar|diary|ship'?s log|log)(.*)$/i.exec(t)||(/^log\s+(.+)$/i.test(t)&&!/shopping|replicator/i.test(t)?[t,t.replace(/^log\s+/i,''),'']:null);
+  if(lg){ const w=parseWhen(lg[1]+' '+(lg[2]||'')); const title=w.rest.replace(/^(an?|the)\s+/i,'').replace(/\s+(on|at|for)$/i,'');
+    if(title){ const ok=await new Promise(res=>logAdd(title,w.date,w.time,null,(k,msg)=>res([k,msg]))); return done(ok[1],ok[0]) } }
+  const m=/^(?:please )?(?:add|put)\s+(.+?)\s+(?:to|on(?:to)?)\s+(?:the |my )?(?:shopping list|shopping|replicator(?: orders)?|list)$/i.exec(t);
+  if(m){ const item=m[1].replace(/^(some|a|an)\s+/i,''); if(repAdd(item)){ if(selDeck!==ENT_D.tenfwd&&view==='dash'){} return done('Added '+item+' to replicator orders.') } }
+  if(adapter===HA){
+    try{ const r=await new Promise((ok,bad)=>{ const tm=setTimeout(()=>bad('timeout'),12000); HA.send({type:'conversation/process',text:t,language:'en'},x=>{clearTimeout(tm);ok(x)}) });
+      const sp=r&&r.response&&r.response.speech&&r.response.speech.plain&&r.response.speech.plain.speech;
+      const failed=r&&r.response&&r.response.response_type==='error';
+      return done(sp||'Done.',!failed) }catch(e){ return done('Unable to comply — Home Assistant did not answer.',false) }
+  }
+  // demo ship: simple on/off by name
+  const on=/\b(turn|switch) on\b|\bon$/.test(lo), off=/\b(turn|switch) off\b|\boff$/.test(lo);
+  const d=devices.find(x=>(x.kind==='light'||x.kind==='switch')&&lo.includes(nm(x).toLowerCase()));
+  if(d&&(on||off)){adapter.act(d.id,'set',on);return done(nm(d)+(on?' on.':' off.'))}
+  return done('Unable to comply.',false);
+}
+
+function renderLogin(){
+  const p=PROVIDERS.find(x=>x.id===chosen);
+  $('#main').innerHTML=`<div class="login">
+    <h2>Connect to your home</h2>
+    <p class="note"><b style="color:var(--c1)">OpsDeck</b> · a TNG-style home control panel · unofficial fan project, not affiliated with CBS Studios or Paramount</p>
+    <p class="note">Tap the hub or platform that runs your devices.</p>
+    <div class="providers">${PROVIDERS.map(x=>`<button class="prov ${x.id===chosen?'sel':''} ${x.ready?'':'soon'}" data-p="${x.id}">${x.name}<small>${x.ready?x.sub:'Planned · '+x.sub}</small></button>`).join('')}</div>
+    <div class="form">
+      ${chosen==='ha'?`<label>Home Assistant URL<input id="haUrl" placeholder="http://homeassistant.local:8123" value="${esc(store.get('lcars.haurl','')||(servedByHA()?location.origin:''))}"></label>
+      <label>Long-lived access token<input id="haTok" type="password" placeholder="Paste token — connects automatically" value="${esc(store.get('lcars.hatok',''))}"></label>
+      <label class="note" style="display:flex;gap:.6rem;align-items:center;text-transform:none"><input type="checkbox" id="haRem" style="width:auto;accent-color:var(--c1)" ${store.get('lcars.harem',true)?'checked':''}> Remember on this device and connect automatically</label>
+      ${store.get('lcars.hatok','')?'<div class="row"><button class="go" id="haGo">Reconnect</button> <button class="pill" id="haForget">Forget saved token</button></div>':''}
+      <p class="note">Connects as soon as both are filled in. Only tick "Remember" on your own devices — anyone using this browser could control your home. You can cancel a token any time in Home Assistant (Profile → Security).</p>`:''}
+      ${p&&!p.ready?`<p class="note">${p.name} isn't wired up yet. For now, add it to Home Assistant and connect through that.</p>`:''}
+      <p class="err" id="err"></p>
+    </div></div>`;
+  const connect=async(kind)=>{
+    $('#err').textContent='';
+    try{
+      if(kind==='demo'){adapter=Demo;await Demo.connect()}
+      else{const url=$('#haUrl').value.trim(),token=$('#haTok').value.trim();
+        if(!url||!token)return;
+        store.set('lcars.haurl',url);adapter=HA;$('#err').textContent='Establishing link…';await HA.connect({url,token});
+        const rem=$('#haRem')?$('#haRem').checked:true; store.set('lcars.harem',rem);
+        if(rem)store.set('lcars.hatok',token); else forgetToken();}
+      autoLayout();beep('on');view='dash';group='ALL';selDeck=null;render();
+    }catch(e){beep('error');$('#err').textContent=String(e)}
+  };
+  $('#main').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.p, pr=PROVIDERS.find(x=>x.id===id);
+    beep(pr.ready?'nav':'error'); chosen=id;
+    if(id==='demo'){connect('demo');return}
+    renderLogin(); if(id==='ha'){($('#haUrl').value?$('#haTok'):$('#haUrl')).focus()}
+  });
+  if(chosen==='ha'){
+    let t; const tryIt=()=>{clearTimeout(t);t=setTimeout(()=>connect('ha'),500)};
+    $('#haTok').addEventListener('input',tryIt); $('#haTok').addEventListener('paste',tryIt);
+    ['#haUrl','#haTok'].forEach(s=>$(s).addEventListener('keydown',e=>{if(e.key==='Enter')connect('ha')}));
+    if($('#haGo'))$('#haGo').onclick=()=>connect('ha');
+    if($('#haForget'))$('#haForget').onclick=()=>{forgetToken();beep('off');renderLogin()};
+  }
+}
+
+function renderCfg(){
+  const themes=[['','Starfleet Orange'],['blue','Science Blue'],['gold','Command Gold'],['red','Red Alert']];
+  $('#main').innerHTML=`<div class="cfg">
+    <h2>Configuration</h2>
+    <label class="note">Interface title<input id="cTitle" value="${esc(cfg.title)}"></label>
+    <div><p class="note">Colour scheme</p><div class="swatches">${themes.map(([k,n])=>`<button class="sw pill ${cfg.theme===k?'on':''}" data-th="${k}">${n}</button>`).join('')}</div></div>
+    <div><p class="note">Decks (floors) — ${adapter===HA?'taken from your Home Assistant floors; changes here override them':'rename, reorder or add'}</p>
+      ${deckList().map((dk,i,a)=>`<div class="deckrow"><span>${esc(dk)} <small class="st">· ${roomsIn(dk).length} rooms</small></span><span>
+        <button class="pill sm" data-dren="${i}">Rename</button>
+        <button class="pill sm" data-dup="${i}" ${i?'':'disabled'}>▲</button>
+        <button class="pill sm" data-ddn="${i}" ${i<a.length-1?'':'disabled'}>▼</button>
+        <button class="pill sm" data-ddel="${i}" ${a.length>1?'':'disabled'}>✕</button></span></div>`).join('')}
+      <div class="row" style="flex-wrap:wrap;gap:.4rem;margin-top:.3rem">
+        <button class="pill" id="dAdd">+ Add deck</button>
+        <button class="pill on" id="dEnt">Apply Enterprise-D deck plan</button>
+        ${adapter===HA?'<button class="pill" id="dHA">Use Home Assistant floors</button>':''}</div>
+      <p class="note" id="dMsg">The Enterprise-D plan files rooms by name: office → Main Bridge, bedrooms → Crew Quarters, hall &amp; front door → Transporter Room, kitchen &amp; dining → Ten Forward, lounge &amp; TV → Holodecks, bathrooms → Sickbay, garden → Arboretum, utility &amp; energy → Main Engineering, garage &amp; driveway → Shuttlebay.</p></div>
+    <div><p class="note">Rooms — choose each room's deck and order</p>
+      ${groups().map((g,i,a)=>`<div class="deckrow"><span>${esc(g)}</span><span>
+        <select data-rdeck="${esc(g)}" aria-label="Deck for ${esc(g)}">${deckList().map(dk=>`<option ${deckOf(g)===dk?'selected':''}>${esc(dk)}</option>`).join('')}</select>
+        <button class="pill sm" data-up="${i}" ${i?'':'disabled'}>▲</button>
+        <button class="pill sm" data-dn="${i}" ${i<a.length-1?'':'disabled'}>▼</button></span></div>`).join('')}</div>
+    <div><p class="note">Power Systems display — which sensor is which (Auto picks by name)</p>
+      ${(()=>{const sens=devices.filter(d=>d.kind==='sensor'), m=L().energy||{}, a=autoEnergy();
+        return ENERGY_ROLES.map(([k,label])=>`<div class="deckrow"><span>${label}</span><select data-erole="${k}">
+          <option value="" ${!m[k]?'selected':''}>Auto${a[k]?' ('+esc(nm(devices.find(d=>d.id===a[k])))+')':' (none found)'}</option>
+          <option value="none" ${m[k]==='none'?'selected':''}>Not used</option>
+          ${sens.map(d=>`<option value="${esc(d.id)}" ${m[k]===d.id?'selected':''}>${esc(nm(d))} (${esc(d.unit)})</option>`).join('')}</select></div>`).join('')})()}</div>
+    <div><p class="note">Voice &amp; replicator</p>
+      <button class="pill ${cfg.voiceReply!==false?'on':''}" id="cVR">Spoken replies: ${cfg.voiceReply!==false?'On':'Off'}</button>
+      ${adapter===HA&&(HA.todos||[]).length>1?`<p class="note">Replicator orders use this list:</p><select id="cRep">${HA.todos.map(t=>`<option value="${esc(t.id)}" ${repListId()===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>`:''}
+      <p class="note">Press 🎙 Computer and speak, e.g. "add milk to the shopping list", "turn off the kitchen lights", "red alert". Other requests go to Home Assistant's Assist.${window.isSecureContext?'':' This page isn\'t on a secure (https) address, so the browser may block the microphone — you can still type commands.'}</p></div>
+    <div><p class="note">Hails from Home Assistant</p>
+      <button class="pill" id="cHail">Send test hail</button>
+      <p class="note">${adapter===HA?'Sends a test "lcars_hail" event through Home Assistant — every screen running the app shows it.':'Shows a sample hail here (connect to Home Assistant to test the real route).'}</p></div>
+    <div><p class="note">Wall panel</p><button class="pill ${cfg.keepAwake?'on':''}" id="cWake">Keep screen awake: ${cfg.keepAwake?'On':'Off'}</button>
+      <p class="note">${'wakeLock' in navigator?'Stops this screen going to sleep while the app is open (use on a wall tablet; it uses more battery).':'This browser can\'t keep the screen awake — use the tablet\'s own settings or a kiosk app.'}</p></div>
+    <div><p class="note">Button size</p><div class="swatches">${[['compact','Compact'],['standard','Standard'],['large','Large']].map(([k,n])=>`<button class="pill ${(cfg.size||'compact')===k?'on':''}" data-size="${k}">${n}</button>`).join('')}</div>
+      <p class="note">Compact fits the most on a screen; Large is easier to tap on a wall tablet.</p></div>
+    <div><p class="note">Red Alert lights — rooms whose lights flash red (colour bulbs, or the room's "all lights" group)</p>
+      <div class="row" style="flex-wrap:wrap;gap:.4rem"><button class="pill ${cfg.alertLights!==false?'on':''}" id="raOn">Flash lights: ${cfg.alertLights!==false?'On':'Off'}</button>
+      ${groups().filter(r=>devices.some(d=>d.group===r&&d.kind==='light')).map(r=>`<button class="pill sm ${alertRooms().includes(r)?'on':''}" data-ar="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+      <p class="note">${cfg.alertRooms&&cfg.alertRooms.length?'Custom selection.':'Default: any room with hall, landing, entrance or porch in its name.'} Lights return to how they were when you stand down.</p></div>
+    <div><p class="note">Shore Leave — what it does when you leave home</p><div class="eopts">
+      <div class="swatches">${[['lights','All lights off'],['heating','Heating to schedule'],['water','Hot water off'],['locks','Lock doors'],['countdown','3-second countdown']].map(([k,n])=>`<button class="pill ${cfg.shore[k]?'on':''}" data-sh="${k}">${n}</button>`).join('')}</div>
+      ${devices.some(d=>d.kind==='switch')?`<p class="note">Also switch off these sockets (leave fridges, the EV charger and anything needed while you're out unticked):</p>
+      <div class="swatches">${devices.filter(d=>d.kind==='switch').map(d=>`<button class="pill sm ${cfg.shore.sockets.includes(d.id)?'on':''}" data-shs="${esc(d.id)}">${esc(nm(d))}</button>`).join('')}</div>`:''}
+      <p class="note">When you end shore leave, lights:</p>
+      <div class="swatches">${[['restore','Back as they were'],['hall','Hallway on only'],['none','Stay off']].map(([k,n])=>`<button class="pill ${(cfg.shore.returnLights||'restore')===k?'on':''}" data-rl="${k}">${n}</button>`).join('')}</div>
+      <p class="note">Heating, hot water and sockets go back to how they were. Doors stay locked.</p>
+    </div></div>
+    <div><p class="note">Engage button</p><div class="eopts">
+      <label class="note">Button label<input id="eLabel" value="${esc(cfg.engage.label)}" maxlength="16"></label>
+      <div class="swatches">${[['warp','Warp jump'],['song','Play a clip'],['ha_media','Play on a speaker (HA)'],['ha_scene','Run a scene or script (HA)']].map(([k,n])=>`<button class="pill ${cfg.engage.type===k?'on':''}" data-et="${k}">${n}</button>`).join('')}</div>
+      ${cfg.engage.type==='warp'||cfg.engage.type==='song'?`<div class="row"><span class="st">${engageSong?'♪ '+esc(engageSong.name):cfg.engage.type==='warp'?'No clip — warp sound only':'No clip loaded'}</span>
+         <label class="pill sm" style="cursor:pointer">Load clip<input type="file" accept="audio/*" id="eSong" class="hidden"></label>
+         ${engageSong?'<button class="pill sm" id="eTest">Test</button><button class="pill sm" id="eClr">Remove</button>':''}</div>
+         <p class="note">${cfg.engage.type==='warp'?'Plays the built-in warp jump, then your own clip if you load one (MP3, M4A or WAV under 25 MB).':'Plays through this screen. Any MP3, M4A or WAV under 25 MB.'}</p>`:''}
+      ${cfg.engage.type==='ha_media'?`<label class="note">Speaker entity<input id="eEnt" placeholder="media_player.kitchen_echo" value="${esc(cfg.engage.haEntity)}"></label>
+         <label class="note">Media to play<input id="eMedia" placeholder="Song URL, playlist or Spotify link" value="${esc(cfg.engage.haMedia)}"></label>
+         <p class="note">Plays on a speaker Home Assistant controls, such as a Sonos, Echo or Google speaker. What it accepts depends on the speaker.</p>`:''}
+      ${cfg.engage.type==='ha_scene'?`<label class="note">Scene, script or automation<input id="eScene" placeholder="scene.movie_night" value="${esc(cfg.engage.scene)}"></label>
+         <p class="note">For example: dim the lights, close the blinds and start a playlist all at once.</p>`:''}
+    </div></div>
+    <div><p class="note">Sound</p><div class="row"><button class="pill ${cfg.sounds?'on':''}" id="cSnd">Sounds ${cfg.sounds?'On':'Off'}</button>
+      ${vsHTML('vol','volume',cfg.volume??70,5,100,'Volume','tall')}<span class="st">Volume</span></div>
+      <p class="note" style="margin-top:.6rem"><b>Server sound pack</b> (every device): ${
+        serverPack.state==='ok'?`${serverPack.found} clip${serverPack.found===1?'':'s'} loaded from <code>/local/${esc(serverPack.folder)}</code> on Home Assistant.`:
+        serverPack.state==='loading'?'Looking for clips…':
+        serverPack.state==='none'?`No clips found in <code>/local/${esc(serverPack.folder)}</code>. Copy them into config → www → ${esc(serverPack.folder.replace(/\/$/,''))} on Home Assistant.`:
+        cfg.srvSounds===false?'Off.':'Only works when the app is opened from Home Assistant (the OpsDeck panel, or a page in its www folder).'}</p>
+      <div class="row"><button class="pill ${cfg.srvSounds!==false?'on':''}" id="srvTog">Server sounds: ${cfg.srvSounds!==false?'On':'Off'}</button>
+        <button class="pill sm" id="srvRe">Reload</button>
+        <label class="note">Folder <input id="srvDir" value="${esc(sndFolder())}" style="width:8rem"></label></div>
+      <p class="note" style="margin-top:.6rem">This device only: choose all your clips at once and each is matched to an effect by its file name. Clips stay in this browser on this device only and are never added to the app file.</p>
+      <div class="row"><label class="pill" style="cursor:pointer">Load sound pack<input type="file" accept="audio/*" multiple id="spIn" class="hidden"></label>
+        ${Object.keys(rawCustom).length?'<button class="pill sm" id="spClr">Reset all to built-in</button>':''}</div>
+      <div id="spStage"></div>
+      <table class="sndt"><thead><tr><th>Effect</th><th>TNG sound to look for</th><th>Now playing</th><th></th></tr></thead><tbody>
+      ${SLOTS.map(([k,label,tng])=>`<tr><td>${esc(label)}</td><td class="tng">${esc(tng)}</td>
+        <td>${rawCustom[k]?`<b>${esc((cfg.sndNames||{})[k]||'Custom clip')}</b> <span class="st">this device</span>`:serverRaw[k]?`<b>${esc(serverNames[k])}</b> <span class="st">server</span>`:'<span class="st">Built-in</span>'}</td>
+        <td class="act"><button class="pill sm" data-sfx="${k}">Play</button>
+        <label class="pill sm" style="cursor:pointer">Load<input type="file" accept="audio/*" data-load="${k}" class="hidden"></label>
+        ${rawCustom[k]?`<button class="pill sm" data-clr="${k}">Reset</button>`:''}</td></tr>`).join('')}
+      </tbody></table></div>
+    <div>
+         <button class="pill" id="cReset">Reset layout</button></div>
+    <p class="note">Audio engine: <span id="aState">${typeof actx!=="undefined"&&actx?actx.state:"not started — tap any button"}</span>. On iPhone, also check the volume buttons.</p><div><button class="pill ${cfg.btnStyle!=='classic'?'on':''}" id="cBtnSt">Button style: ${cfg.btnStyle==='classic'?'Classic pills':'Bridge console'}</button>
+      <p class="note">Bridge console: lit pastel pads in black console screens, with indicator lamps and access codes, like the TNG bridge panels.</p></div>
+    <div><button class="pill ${cfg.psHideSensors!==false?'on':''}" id="cPsH">Hide energy readings on the engine deck: ${cfg.psHideSensors!==false?'On':'Off'}</button>
+      <p class="note">Power Systems shows the key figures and the chart; the rest of the solar, battery and grid readings are hidden. Turn on Edit to see them, and press one then Show to keep it.</p></div>
+    <div><button class="pill ${cfg.sunFc!==false?'on':''}" id="cSun">Solar forecast: ${cfg.sunFc!==false?'On':'Off'}</button>
+      <p class="note">Seven-day sun hours and the best hours each day to run things on solar, under Power Systems.</p></div>
+    <div><button class="pill ${cfg.groupHide!==false?'on':''}" id="cGrpH">Hide lights inside room groups: ${cfg.groupHide!==false?'On':'Off'}</button>
+      <p class="note">When a room has an "all lights" group (like a Hue room), only the group button is shown. Turn on Edit to see the individual bulbs.</p></div>
+    <div><button class="pill ${cfg.dedupe!==false?'on':''}" id="cDup">Hide duplicate devices: ${cfg.dedupe!==false?'On':'Off'}</button>
+      <p class="note">Hides a second device with the same name and type in the same room (common when a bulb is added through two hubs).</p></div>
+    <p class="note">Settings are saved in this browser.</p>
+    ${store.get('lcars.hatok','')?'<div><p class="note">Home Assistant login is saved on this device.</p><button class="pill" id="cForget">Forget saved token</button></div>':''}</div>`;
+  const eSave=()=>{saveCfg();renderSide()};
+  $('#eLabel').oninput=e=>{cfg.engage.label=e.target.value||'Engage';eSave()};
+  $('#main').querySelectorAll('[data-et]').forEach(b=>b.onclick=()=>{beep('tap');cfg.engage.type=b.dataset.et;eSave();renderCfg()});
+  const bindTxt=(s,k)=>{const el=$(s);if(el)el.oninput=e=>{cfg.engage[k]=e.target.value.trim();saveCfg()}};
+  bindTxt('#eEnt','haEntity');bindTxt('#eMedia','haMedia');bindTxt('#eScene','scene');
+  if($('#eSong'))$('#eSong').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+    if(f.size>25e6){alertNote('That file is over 25 MB.');return}
+    engageSong={name:f.name.replace(/\.[^.]+$/,''),blob:f.slice(0,f.size,f.type)};idb.put('engage-song',engageSong);beep('on');renderCfg()};
+  if($('#eTest'))$('#eTest').onclick=()=>engage();
+  if($('#eClr'))$('#eClr').onclick=()=>{if(engaged)stopEngage();engageSong=null;idb.del('engage-song');beep('off');renderCfg()};
+  if($('#cForget'))$('#cForget').onclick=()=>{forgetToken();beep('off');renderCfg()};
+  $('#main').querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{cfg.size=b.dataset.size;saveCfg();beep('tap');render()});
+  $('#raOn').onclick=()=>{cfg.alertLights=cfg.alertLights===false;saveCfg();beep('tap');renderCfg()};
+  $('#main').querySelectorAll('[data-ar]').forEach(b=>b.onclick=()=>{const cur=alertRooms(),r=b.dataset.ar;
+    cfg.alertRooms=cur.includes(r)?cur.filter(x=>x!==r):[...cur,r];saveCfg();beep('tap');renderCfg()});
+  $('#main').querySelectorAll('[data-rl]').forEach(b=>b.onclick=()=>{cfg.shore.returnLights=b.dataset.rl;saveCfg();beep('tap');renderCfg()});
+  $('#main').querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{cfg.shore[b.dataset.sh]=!cfg.shore[b.dataset.sh];saveCfg();beep('tap');renderCfg()});
+  $('#main').querySelectorAll('[data-shs]').forEach(b=>b.onclick=()=>{const id=b.dataset.shs,s=cfg.shore.sockets;cfg.shore.sockets=s.includes(id)?s.filter(x=>x!==id):[...s,id];saveCfg();beep('tap');renderCfg()});
+  $('#cHail').onclick=()=>{ const data={from:'Test',message:'This is a test hail from the LCARS app.',title:'Incoming hail'};
+    if(adapter===HA){ HA.send({type:'fire_event',event_type:'lcars_hail',event_data:data}) } else hailFromHA(data) };
+  $('#cVR').onclick=()=>{cfg.voiceReply=cfg.voiceReply===false;saveCfg();beep('tap');renderCfg()};
+  if($('#cRep'))$('#cRep').onchange=e=>{cfg.repList=e.target.value;saveCfg();repItems=null;beep('tap')};
+  $('#cWake').onclick=()=>{cfg.keepAwake=!cfg.keepAwake;saveCfg();beep('tap');applyWake();renderCfg()};
+  $('#cPsH').onclick=()=>{cfg.psHideSensors=cfg.psHideSensors===false;saveCfg();beep('tap');renderCfg()};
+  $('#cSun').onclick=()=>{cfg.sunFc=cfg.sunFc===false;saveCfg();beep('tap');renderCfg()};
+  $('#cGrpH').onclick=()=>{cfg.groupHide=cfg.groupHide===false;saveCfg();beep('tap');renderCfg()};
+  $('#cDup').onclick=()=>{cfg.dedupe=cfg.dedupe===false;saveCfg();beep('tap');renderCfg()};
+  $('#cTitle').oninput=e=>{cfg.title=e.target.value||'Home Operations';saveCfg();applyCfg()};
+  $('#main').querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{cfg.theme=b.dataset.th;beep(cfg.theme==='red'?'alert':'panel');saveCfg();render()});
+  const move=(i,d)=>{beep('tap');const g=groups();[g[i],g[i+d]]=[g[i+d],g[i]];L().order=g;saveCfg();render()};
+  const M=$('#main');
+  M.querySelectorAll('[data-erole]').forEach(s=>s.onchange=()=>{const lay=L();lay.energy=lay.energy||{};
+    if(s.value)lay.energy[s.dataset.erole]=s.value; else delete lay.energy[s.dataset.erole];
+    for(const k in histCache)delete histCache[k]; beep('tap');saveCfg()});
+  M.querySelectorAll('[data-rdeck]').forEach(s=>s.onchange=()=>{pinDecks();L().roomDeck[s.dataset.rdeck]=s.value;beep('tap');saveCfg();render()});
+  M.querySelectorAll('[data-dup],[data-ddn]').forEach(b=>b.onclick=()=>{pinDecks();const i=+(b.dataset.dup??b.dataset.ddn),d=b.dataset.dup!==undefined?-1:1;
+    [L().decks[i],L().decks[i+d]]=[L().decks[i+d],L().decks[i]];beep('tap');saveCfg();render()});
+  M.querySelectorAll('[data-dren]').forEach(b=>b.onclick=()=>{pinDecks();const i=+b.dataset.dren,old=L().decks[i];
+    ask('Rename deck',old,v=>{if(!v||v===old)return;if(L().decks.includes(v)){alertNote('A deck with that name already exists.');return}
+      L().decks[i]=v;for(const r in L().roomDeck)if(L().roomDeck[r]===old)L().roomDeck[r]=v;if(selDeck===old)selDeck=v;saveCfg();render()})});
+  M.querySelectorAll('[data-ddel]').forEach(b=>b.onclick=()=>{pinDecks();const i=+b.dataset.ddel,gone=L().decks[i];L().decks.splice(i,1);
+    for(const r in L().roomDeck)if(L().roomDeck[r]===gone)L().roomDeck[r]=L().decks[0];if(selDeck===gone)selDeck=null;beep('off');saveCfg();render()});
+  $('#dEnt').onclick=()=>{L().useFloors=false;const un=applyEntD();beep('engage');render();
+    if(un.length)$('#dMsg').textContent='Deck plan applied. Not matched (left where they were): '+un.join(', ')+'. Use the drop-downs below to place them.';
+    else $('#dMsg').textContent='Deck plan applied to every room.'};
+  if($('#dHA'))$('#dHA').onclick=()=>{const k='ha';cfg.lay[k]={decks:[],roomDeck:{},order:L().order,energy:L().energy,useFloors:true,entd:false};saveCfg();beep('panel');render()};
+  $('#dAdd').onclick=()=>{pinDecks();ask('New deck name','Deck '+(L().decks.length+1),v=>{if(!v)return;if(!L().decks.includes(v))L().decks.push(v);beep('on');saveCfg();render()})};
+  $('#main').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>move(+b.dataset.up,-1));
+  $('#main').querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>move(+b.dataset.dn,1));
+  $('#cBtnSt').onclick=()=>{cfg.btnStyle=cfg.btnStyle==='classic'?'console':'classic';saveCfg();beep('panel');render()};
+  $('#cSnd').onclick=()=>{cfg.sounds=!cfg.sounds;saveCfg();beep('tap');render()};
+  $('#main').querySelectorAll('.vs[data-k="vol"]').forEach(el=>bindVS(el,v=>{cfg.volume=v;if(master)master.gain.value=v/100},v=>{cfg.volume=v;saveCfg();beep('tap')}));
+  $('#main').querySelectorAll('[data-sfx]').forEach(b=>b.onclick=()=>testSlot(b.dataset.sfx));
+  $('#main').querySelectorAll('[data-load]').forEach(inp=>inp.onchange=async()=>{
+    const f=inp.files[0];if(!f)return;const k=inp.dataset.load;
+    if(f.size>5e6){alertNote('That file is over 5 MB — please use a shorter clip.');return}
+    const buf=await f.arrayBuffer();
+    if(!await saveSlot(k,buf,f.name)){alertNote('Could not read that audio file.');return}
+    testSlot(k);renderCfg()});
+  $('#main').querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>{clearSlot(b.dataset.clr);testSlot(b.dataset.clr);renderCfg()});
+  $('#srvTog').onclick=()=>{cfg.srvSounds=cfg.srvSounds===false;saveCfg();beep('tap');loadServerPack().then(renderCfg);renderCfg()};
+  $('#srvRe').onclick=()=>{beep('tap');loadServerPack()};
+  $('#srvDir').onchange=e=>{cfg.sndFolder=e.target.value.trim()||'sounds/';saveCfg();loadServerPack()};
+  if($('#spClr'))$('#spClr').onclick=()=>{Object.keys(rawCustom).forEach(clearSlot);beep('off');renderCfg()};
+  $('#spIn').onchange=async e=>{
+    const files=[...e.target.files].filter(f=>f.size<=5e6); const skipped=e.target.files.length-files.length;
+    const taken=new Set(), rows=[];
+    // most specific names first, so "red_alert" claims the klaxon before a generic "alert" or "beep" file
+    for(const f of files){const k=matchSlot(f.name,taken);if(k)taken.add(k);rows.push({f,k})}
+    spStage=rows; renderStage(skipped)};
+  if(spStage)renderStage(0);
+  $('#cReset').onclick=()=>{cfg=freshDefaults();selDeck=null;group='ALL';saveCfg();render()};
+}
+
+let spStage=null;
+async function saveSlot(k,buf,name){
+  try{custom[k]=await audio().decodeAudioData(buf.slice(0))}catch(e){return false}
+  rawCustom[k]=buf;idb.put(k,buf);cfg.sndNames=cfg.sndNames||{};cfg.sndNames[k]=name;saveCfg();return true}
+function clearSlot(k){delete custom[k];delete rawCustom[k];idb.del(k);if(cfg.sndNames)delete cfg.sndNames[k];saveCfg();
+  if(serverRaw[k]&&actx)audio().decodeAudioData(serverRaw[k].slice(0)).then(b=>{if(!rawCustom[k])custom[k]=b}).catch(()=>{})}
+let testSrc=null;
+function testSlot(k){
+  if(testSrc){try{testSrc.stop()}catch(e){} testSrc=null}
+  if(k==='warp')return playWarp(); if(k==='phaser')return playPhaser(); if(k==='torpedo')return playTorpedo();
+  if(custom[k]){testSrc=playCustom(k);if(testSrc&&k==='alert')setTimeout(()=>{try{testSrc&&testSrc.stop()}catch(e){}},6000);return}
+  beep(k)}
+function renderStage(skipped){
+  const el=$('#spStage');if(!el||!spStage)return;
+  const opts=k=>`<option value="">— skip —</option>`+SLOTS.map(([s,l])=>`<option value="${s}" ${s===k?'selected':''}>${esc(l)}</option>`).join('');
+  const n=spStage.filter(r=>r.k).length;
+  el.innerHTML=`<div class="spbox"><p class="note">${spStage.length} file${spStage.length===1?'':'s'} · ${n} matched automatically${skipped?` · ${skipped} skipped (over 5 MB)`:''}. Check the matches, change any that are wrong, then Apply.</p>
+    <table class="sndt"><thead><tr><th>File</th><th>Use for</th><th></th></tr></thead><tbody>
+    ${spStage.map((r,i)=>`<tr class="${r.k?'':'dim'}"><td>${esc(r.f.name)}</td><td><select data-spk="${i}">${opts(r.k)}</select></td>
+      <td class="act"><button class="pill sm" data-spp="${i}">Play</button></td></tr>`).join('')}
+    </tbody></table>
+    <div class="row"><button class="pill on" id="spApply">Apply ${n} sound${n===1?'':'s'}</button><button class="pill sm" id="spCancel">Cancel</button></div></div>`;
+  el.querySelectorAll('[data-spk]').forEach(sel=>sel.onchange=()=>{const i=+sel.dataset.spk,k=sel.value;
+    if(k)spStage.forEach((r,j)=>{if(j!==i&&r.k===k)r.k=''}); spStage[i].k=k; renderStage(0)});
+  el.querySelectorAll('[data-spp]').forEach(b=>b.onclick=async()=>{
+    const r=spStage[+b.dataset.spp];try{const c=audio(),buf=await c.decodeAudioData(await r.f.arrayBuffer());
+      if(testSrc){try{testSrc.stop()}catch(e){}} const s=c.createBufferSource();s.buffer=buf;s.connect(master);s.start();testSrc=s;
+      setTimeout(()=>{try{s.stop()}catch(e){}},6000)}catch(e){alertNote('Could not play '+r.f.name)}});
+  $('#spCancel').onclick=()=>{spStage=null;el.innerHTML='';beep('off')};
+  $('#spApply').onclick=async()=>{let ok=0,bad=[];
+    for(const r of spStage){if(!r.k)continue; if(await saveSlot(r.k,await r.f.arrayBuffer(),r.f.name))ok++; else bad.push(r.f.name)}
+    spStage=null;beep('on');renderCfg();
+    if(bad.length)alertNote('Could not read: '+bad.join(', '));
+    else{const m=document.createElement('p');m.className='note';m.textContent=ok+' sound'+(ok===1?'':'s')+' mapped.';$('#spStage')&&$('#spStage').append(m)}};
+}
+function alertNote(msg){const n=document.createElement('p');n.className='err';n.textContent=msg;$('#main').prepend(n);setTimeout(()=>n.remove(),4000)}
+function ask(title,val,cb){
+  $('#modalBox').innerHTML=`<h2>${esc(title)}</h2><input id="mIn" value="${esc(val)}"><div class="row"><button class="go" id="mOk">Confirm</button> <button class="pill" id="mNo">Cancel</button></div>`;
+  $('#modal').classList.remove('hidden');$('#mIn').focus();
+  const close=()=>$('#modal').classList.add('hidden');
+  $('#mOk').onclick=()=>{cb($('#mIn').value.trim());close()};$('#mNo').onclick=close;
+  $('#mIn').onkeydown=e=>{if(e.key==='Enter')$('#mOk').click();if(e.key==='Escape')close()};
+}
+
+function render(){applyCfg();renderSide();if(view!=='tactical')stopTacCams();({login:renderLogin,dash:renderDash,cfg:renderCfg,tactical:renderTactical,comms:renderComms,log:renderLog})[view]()}
+let pressing=false, pendingRender=false;
+document.addEventListener('pointerdown',()=>{pressing=true},true);
+['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{pressing=false;if(pendingRender){pendingRender=false;setTimeout(()=>{if(view==='dash'&&!dragging&&!pressing)renderDash()},60)}},true));
+listeners.push(()=>{if(view==='tactical'&&!panelId&&Date.now()-tacRenderAt>1500){renderTactical();return}
+  if(view!=='dash'||dragging)return; if(pressing){pendingRender=true;return} renderDash()});
+
+/* ---- Home Assistant's own login (when the page is opened from Home Assistant: the App panel, or /local/) ---- */
+function inHA(){ return /\/api\/hassio_ingress\//.test(location.pathname) }
+function servedByHA(){ return inHA()||/^\/local\//.test(location.pathname) }
+async function haSession(){
+  if(!/^https?:/.test(location.protocol))return null;
+  // 1) the Home Assistant window around us (the App's sidebar panel)
+  try{ const el=window.parent!==window&&window.parent.document.querySelector('home-assistant'); const a=el&&el.hass&&el.hass.auth;
+    if(a){ if(a.expired&&a.refreshAccessToken)await a.refreshAccessToken(); if(a.accessToken)return {url:location.origin,token:a.accessToken} } }catch(e){}
+  // 2) the login Home Assistant saved in this browser ("Keep me logged in")
+  let t=null; try{ t=JSON.parse(localStorage.getItem('hassTokens')||'null') }catch(e){}
+  if(!t||!t.refresh_token)return null;
+  if(!t.access_token||!t.expires||t.expires<Date.now()+60e3){
+    const body=new URLSearchParams({grant_type:'refresh_token',refresh_token:t.refresh_token,client_id:t.clientId||location.origin+'/'});
+    const r=await fetch(location.origin+'/auth/token',{method:'POST',body}); if(!r.ok)return null; const j=await r.json();
+    t={...t,access_token:j.access_token,expires_in:j.expires_in,expires:Date.now()+j.expires_in*1000};
+    try{ localStorage.setItem('hassTokens',JSON.stringify(t)) }catch(e){}
+  }
+  return {url:(t.hassUrl||location.origin),token:t.access_token};
+}
+
+/* Stardate-ish clock */
+document.getElementById('sndChip').onclick=()=>{unlockAudio();setTimeout(()=>beep('engage'),60)};
+setTimeout(updateSoundChip,0);
+const tickClock=()=>{const n=new Date(),y=n.getFullYear(),s=(n-new Date(y,0,1))/(864e5*365.25);
+  $('#clock').textContent='Stardate '+(1000*(y-2000)+1000*s).toFixed(1)+' · '+n.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})};
+tickClock();setInterval(tickClock,1000);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#report').classList.contains('hidden')){clearInterval(shoreTimer);$('#report').classList.add('hidden');return}
+if(e.key==='Escape'){if(!$('#hail').classList.contains('hidden'))$('#hail').classList.add('hidden');else if(panelId)closePanel();else if(alerting)setAlert(false)}});
+document.getElementById('panel').addEventListener('click',e=>{if(e.target.id==='panel'){beep('close');closePanel()}});
+render();
+(async()=>{ // sign in automatically: inside Home Assistant use its own login, otherwise a remembered token
+  const url=store.get('lcars.haurl',''), token=store.get('lcars.hatok','');
+  if(inHA()||!(url&&token&&store.get('lcars.harem',true))){
+    const s=await haSession().catch(()=>null);
+    if(s){ chosen='ha'; renderLogin(); $('#err').textContent='Signing in with your Home Assistant login…';
+      try{ adapter=HA; HA.session=true; await HA.connect(s); autoLayout(); view='dash';group='ALL';selDeck=null;render(); return }
+      catch(e){ HA.session=false; $('#err').textContent='Home Assistant sign-in failed: '+e+' — paste a token instead.'; } }
+  }
+  if(!url||!token||!store.get('lcars.harem',true))return;
+  chosen='ha'; renderLogin(); $('#err').textContent='Establishing link…';
+  try{ adapter=HA; await HA.connect({url,token}); autoLayout(); view='dash';group='ALL';selDeck=null;render(); }
+  catch(e){ $('#err').textContent='Saved login failed: '+e+' — check the address, or paste a new token.'; }
+})();
+</script>
+</body>
+</html>
