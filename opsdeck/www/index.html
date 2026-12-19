@@ -231,6 +231,15 @@ main>.deckbar:first-child,main>.note+.deckbar{margin-top:0}
 .lempty{margin:0 0 0 1.6rem!important}.logadd{margin-bottom:1rem}.logadd input{max-width:100%}
 .side .btn.logb{background:var(--c5)}.side .btn.logb.on{background:var(--c1)}
 @media (max-width:600px){.lev{grid-template-columns:4.2rem 1fr}.lev .lc{display:none}}
+.cmdrow{display:flex;flex-wrap:wrap;gap:.4rem;margin:.1rem 0 .7rem}
+.cmd{border-radius:1.4rem;background:var(--c3);color:#000;min-height:2.9rem;padding:.4rem 1.3rem;font-size:1.05rem;display:flex;align-items:flex-end;justify-content:flex-end;min-width:8.5rem}
+.cmd.engage{background:var(--c5);font-weight:700}.cmd.engage.on{background:var(--c1);animation:pulse 1.6s ease-in-out infinite}
+.cmd.shore{background:var(--c6)}.cmd.shore.on,.cmd.logb.on{background:var(--c1)}.cmd.logb{background:var(--c5)}
+.cmd.alt{background:var(--c4)}.cmd.alt.on{background:var(--c1)}.cmd.danger{background:#cc4444}
+.cmd.redalert{background:#cc3333;color:#fff}.cmd.redalert.on{background:#ff2222;animation:pulse .8s ease-in-out infinite}
+.cmd.yellowalert{background:#d4a017}.cmd.yellowalert.on{background:#ffcc00;animation:pulse 1.6s ease-in-out infinite}
+.cmd.big{flex:1;min-height:4rem;font-size:1.35rem;font-weight:700}
+.cmd:hover{filter:brightness(1.15)}
 .sndchip{position:absolute;left:11rem;top:.9rem;background:var(--c4);color:#000;border-radius:1rem;padding:.25rem .9rem;font-size:.85rem;z-index:3}
 @media (max-width:640px){.sndchip{left:7rem;top:.4rem}}
 .roomstrip{display:flex;flex-wrap:wrap;gap:.35rem;margin:.1rem 0 .4rem}
@@ -1167,37 +1176,59 @@ function shoreStatus(){
 const DECK_TONES=['var(--c3)','var(--c2)','var(--c5)','var(--c4)','var(--c6)','var(--c2)','var(--c3)','var(--c5)','var(--c4)'];
 function deckLabel(dk){const m=/^deck\s*(\d+)\s*·\s*(.+)$/i.exec(dk);
   return m?`<small class="dno">Deck ${esc(m[1])}</small>${esc(m[2])}`:esc(dk)}
+/* Commands live on the decks: Engage, Shore Leave and Ship's Log on the Main Bridge; Edit, Config and Disconnect in Main Engineering;
+   Red and Yellow Alert in Tactical. If a deck isn't in use, its commands stay in the side bar. Active states always show in the side bar. */
+function shownDecks(){ return deckList().filter(dk=>roomsIn(dk).length||(L().entd&&Object.values(ENT_D).includes(dk))) }
+function deckHome(dk){ return shownDecks().includes(dk) }
+function cmdBtn(k){
+  const B={engage:()=>`<button class="CLS engage ${engaged?'on':''}" data-cmd="engage">${engaged?'◼ '+esc(cfg.engage.label):esc(cfg.engage.label)}</button>`,
+    shore:()=>`<button class="CLS shore ${cfg.shoreActive?'on':''}" data-cmd="shore">${cfg.shoreActive?'End Shore Leave':'Shore Leave'}</button>`,
+    log:()=>`<button class="CLS logb ${view==='log'?'on':''}" data-cmd="log">Ship's Log</button>`,
+    red:()=>`<button class="CLS redalert ${alerting?'on':''}" data-cmd="red">${alerting?'Stand Down':'Red Alert'}</button>`,
+    yellow:()=>`<button class="CLS yellowalert ${yellow?'on':''}" data-cmd="yellow">${yellow?'Stand Down':'Yellow Alert'}</button>`,
+    edit:()=>`<button class="CLS alt ${editing?'on':''}" data-cmd="edit">${editing?'Done editing':'Edit'}</button>`,
+    cfg:()=>`<button class="CLS alt ${view==='cfg'?'on':''}" data-cmd="cfg">Config</button>`,
+    out:()=>`<button class="CLS danger" data-cmd="out">Disconnect</button>`};
+  return B[k]();
+}
+function runCmd(k){
+  if(k==='engage')return engage();
+  if(k==='shore')return cfg.shoreActive?endShoreLeave():shoreLeave();
+  if(k==='log'){beep('panel');closePanel();view='log';return render()}
+  if(k==='red')return setAlert(!alerting);
+  if(k==='yellow')return setYellow(!yellow);
+  if(k==='edit'){beep('panel');editing=!editing;view='dash';if(editing&&deckHome(ENT_D.engineering)&&selDeck===ENT_D.engineering){} return render()}
+  if(k==='cfg'){closePanel();beep('panel');view='cfg';return render()}
+  if(k==='out'){closePanel();if(alerting){alerting=false;clearInterval(alertTimer)}if(engaged)stopEngage();beep('logout');HA.stop();HA.session=false;devices=[];selDeck=null;group='ALL';view='login';return render()}
+}
+function wireCmds(root){ root.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>runCmd(b.dataset.cmd)) }
+/* A strip of command buttons inside a deck */
+function cmdStrip(keys){ return `<div class="cmdrow">${keys.map(k=>cmdBtn(k).replace('CLS','cmd')).join('')}</div>` }
 function renderSide(){
   const s=$('#side');
   if(view==='login'){s.innerHTML='<div class="btn on">Access</div><div class="spacer"></div>';return}
+  const bridge=deckHome(ENT_D.bridge), eng=deckHome(ENT_D.engineering);
+  const side=k=>cmdBtn(k).replace('CLS','btn');
+  const top=[], fix=[];
+  if(!bridge||engaged)top.push(side('engage'));
+  if(!bridge||cfg.shoreActive)top.push(side('shore'));
+  if(alerting)fix.push(side('red')); if(yellow)fix.push(side('yellow'));
+  if(editing)fix.push(side('edit'));
+  if(!eng){ if(!editing)fix.push(side('edit')); fix.push(side('cfg'),side('out')) }
   s.innerHTML=
-    `<div class="sscroll"><button class="btn engage ${engaged?'on':''}" id="bEngage">${engaged?'◼ '+esc(cfg.engage.label):esc(cfg.engage.label)}</button>`+
-    `<button class="btn shore ${cfg.shoreActive?'on':''}" id="bShore">${cfg.shoreActive?'End Shore Leave':'Shore Leave'}</button>`+
+    `<div class="sscroll">${top.join('')}`+
     `<button class="btn tactic ${view==='tactical'?'on':''}" id="bTac">Tactical</button>`+
     `<button class="btn computer" id="bVoice">🎙 Computer</button>`+
-    `<button class="btn logb ${view==='log'?'on':''}" id="bLog">Ship's Log</button>`+
+    (bridge?'':side('log'))+
     `<button class="btn comms ${view==='comms'?'on':''}" id="bComms">Comms${unreadComms?' ·'+unreadComms:''}</button>`+
-    deckList().filter(dk=>roomsIn(dk).length||(L().entd&&Object.values(ENT_D).includes(dk))).map((dk,i)=>`<button style="--dc:${DECK_TONES[i%DECK_TONES.length]}" class="btn deck ${roomsIn(dk).length?'':'empty'} ${selDeck===dk&&group==='ALL'&&view==='dash'?'on':''}" data-deck="${esc(dk)}">${deckLabel(dk)}</button>`+
-      '').join('')+
-    `<div class="spacer"></div></div><div class="sfix">
-     <button class="btn redalert" id="bAlert">${alerting?'Stand Down':'Red Alert'}</button>
-     <button class="btn yellowalert" id="bYellow">${yellow?'Stand Down':'Yellow Alert'}</button>
-     <button class="btn alt ${editing?'on':''}" id="bEdit">${editing?'Done':'Edit'}</button>
-     <button class="btn alt ${view==='cfg'?'on':''}" id="bCfg">Config</button>
-     <button class="btn danger" id="bOut">Disconnect</button></div>`;
+    shownDecks().map((dk,i)=>`<button style="--dc:${DECK_TONES[i%DECK_TONES.length]}" class="btn deck ${roomsIn(dk).length?'':'empty'} ${selDeck===dk&&group==='ALL'&&view==='dash'?'on':''}" data-deck="${esc(dk)}">${deckLabel(dk)}</button>`).join('')+
+    `<div class="spacer"></div></div><div class="sfix">${fix.join('')}</div>`;
   s.querySelectorAll('[data-deck]').forEach(b=>b.onclick=()=>{beep('nav');closePanel();selDeck=b.dataset.deck||null;group='ALL';view='dash';render()});
   s.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{beep('tap');closePanel();group=b.dataset.g;view='dash';render()});
-  $('#bAlert').onclick=()=>setAlert(!alerting);
-  $('#bYellow').onclick=()=>setYellow(!yellow);
+  wireCmds(s);
   $('#bTac').onclick=()=>{beep('panel');closePanel();view='tactical';render()};
   $('#bVoice').onclick=()=>listen('');
-  $('#bLog').onclick=()=>{beep('panel');closePanel();view='log';render()};
   $('#bComms').onclick=()=>{beep('panel');closePanel();view='comms';unreadComms=0;render()};
-  $('#bEngage').onclick=engage;
-  $('#bShore').onclick=()=>shoreLeave();
-  $('#bEdit').onclick=()=>{beep('panel');editing=!editing;view='dash';render()};
-  $('#bCfg').onclick=()=>{closePanel();beep('panel');view='cfg';render()};
-  $('#bOut').onclick=()=>{closePanel();if(alerting){alerting=false;clearInterval(alertTimer)}if(engaged)stopEngage();beep('logout');HA.stop();HA.session=false;devices=[];selDeck=null;group='ALL';view='login';render()};
 }
 
 
@@ -1542,7 +1573,7 @@ function renderDash(){
   const room=g=>{ const ds=roomDevices(g); if(!editing&&ds.length&&ds.every(isHid))return ''; return `<h2 class="rec" id="room-${esc(g.replace(/\W+/g,'-'))}"><i class="sq"></i><b class="cd">${lcode(g).replace('-','')}</b><i class="bar"></i><span class="tt">${esc(g)}</span></h2><div class="dgrid">${ds.map(devBtn).join('')}</div>`};
   const eDeck=energyDeck();
   const tone=dk=>DECK_TONES[Math.max(0,deckList().filter(x=>roomsIn(x).length||(L().entd&&Object.values(ENT_D).includes(x))).indexOf(dk))%DECK_TONES.length];
-  const deckBlock=dk=>`<div class="deckbar" style="--dc:${tone(dk)}"><span>${esc(dk)}</span></div>`+(dk===eDeck?powerBlock():'')+(dk===ENT_D.tenfwd?replicatorBlock():'')+(dk===ENT_D.bridge&&cfg.logOnBridge!==false?logBlock():'')+roomsIn(dk).map(room).join('');
+  const deckBlock=dk=>`<div class="deckbar" style="--dc:${tone(dk)}"><span>${esc(dk)}</span></div>`+(dk===ENT_D.bridge?cmdStrip(['engage','shore','log']):'')+(dk===ENT_D.engineering?cmdStrip(['edit','cfg','out']):'')+(dk===eDeck?powerBlock():'')+(dk===ENT_D.tenfwd?replicatorBlock():'')+(dk===ENT_D.bridge&&cfg.logOnBridge!==false?logBlock():'')+roomsIn(dk).map(room).join('');
   let html;
   if(group!=='ALL') html=`<div class="deckbar"><span>${esc(deckOf(group))}</span></div>`+room(group);
   else if(selDeck){const rs=roomsIn(selDeck).filter(r=>{const ds=roomDevices(r);return editing||!ds.length||!ds.every(isHid)});
@@ -1562,6 +1593,7 @@ function renderDash(){
     if($('#repClr'))$('#repClr').onclick=()=>{beep('off');repClear()} }
   $('#main').querySelectorAll('[data-series]').forEach(b=>b.onclick=()=>{const k=b.dataset.series,hs=cfg.psHidden||[];
     cfg.psHidden=hs.includes(k)?hs.filter(x=>x!==k):[...hs,k];saveCfg();beep('tap');renderDash()});
+  wireCmds($('#main'));
   if($('#logOpen'))$('#logOpen').onclick=()=>{beep('panel');view='log';render()};
   $('#main').querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{beep('tap');const t=document.getElementById(b.dataset.jump);t&&t.scrollIntoView({behavior:'smooth',block:'start'})});
   if(panelId){ if(document.getElementById('ipanel')||!$('#panel').classList.contains('hidden'))renderPanel() }
@@ -1671,6 +1703,7 @@ function renderTactical(){
   const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'now':m<60?m+' min':Math.round(m/60)+' h'};
   $('#main').innerHTML=`<div class="tac">
     <div class="tachead"><span>Tactical</span><i></i><b>${alerting?'Red alert':yellow?'Yellow alert':'Condition green'} · Shields ${pct}%</b></div>
+    <div class="cmdrow tacalert">${cmdBtn('red').replace('CLS','cmd big')}${cmdBtn('yellow').replace('CLS','cmd big')}</div>
     <div class="tacgrid">
       <section class="tbox tw"><h3>Weapons</h3>
         <button class="wpn ph" id="fPhaser">Phasers</button><button class="wpn tp" id="fTorp">Photon torpedo</button>
@@ -1684,7 +1717,7 @@ function renderTactical(){
         <ul class="replist">${contactLog.filter(c=>c.kind!=='sent').slice(0,6).map(c=>`<li class="${c.kind==='doorbell'?'warn':''}"><b>${esc(c.kind==='doorbell'?'Doorbell':c.kind==='motion'?'Motion':'Hail')} · ${esc(c.label)}</b><span>${ago(c.t)}</span></li>`).join('')||'<li><b>No contacts</b><span>All quiet</span></li>'}</ul>
         ${sens.length?`<div class="tsens">${sens.map(d=>`<button class="psread" data-dev="${esc(d.id)}"><span class="pl">${esc(nm(d))}</span><span class="pv">${d.val}<small>${esc(d.unit)}</small></span></button>`).join('')}</div>`:''}</section>
     </div></div>`;
-  const M=$('#main');
+  const M=$('#main'); wireCmds(M);
   $('#fPhaser').onclick=()=>{playPhaser();fx('phaser')};
   $('#fTorp').onclick=()=>{playTorpedo();fx('torpedo')};
   M.querySelectorAll('[data-shd]').forEach(b=>b.onclick=()=>{const d=devices.find(x=>x.id===b.dataset.shd);beep(secured(d)?'off':'on');adapter.act(d.id,'set',d.kind==='lock'?!d.on:!d.on)});
@@ -1737,8 +1770,7 @@ function logBlock(){
   if(adapter===HA&&!cals.length)return `<div class="psys"><div class="pshead"><span>Ship's Log</span><i></i></div><p class="note">No calendar found in Home Assistant yet. See Ship's Log in the side bar for how to add your iCloud calendar.</p></div>`;
   return `<div class="psys"><div class="pshead"><span>Ship's Log</span><i></i><b>${new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'})}</b></div>
     ${logEv===null?'<p class="note">Reading the log…</p>':ev.length?ev.map(e=>evRow(e,true)).join(''):'<p class="note">Nothing logged for today.</p>'}
-    ${evT.length?`<p class="note" style="margin-top:.5rem">Tomorrow: ${evT.slice(0,4).map(e=>(e.allDay?'':hm(e.start)+' ')+esc(e.summary)).join(' · ')}${evT.length>4?' …':''}</p>`:''}
-    <button class="pill sm" id="logOpen" style="margin-top:.4rem">Open Ship's Log</button></div>`;
+    ${evT.length?`<p class="note" style="margin-top:.5rem">Tomorrow: ${evT.slice(0,4).map(e=>(e.allDay?'':hm(e.start)+' ')+esc(e.summary)).join(' · ')}${evT.length>4?' …':''}</p>`:''}</div>`;
 }
 /* Full view: next 14 days, sun hours on each day, add an entry */
 function renderLog(){

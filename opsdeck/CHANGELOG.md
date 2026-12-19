@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+- Commands moved onto the decks: Engage, Shore Leave and Ship's Log on the Main Bridge; Edit, Config and Disconnect in Main Engineering; Red and Yellow Alert in Tactical.
+- The side bar is now just Tactical, Computer, Comms and the decks. Stand Down, Done editing and End Shore Leave appear there while active.
+- If you don't use the Main Bridge or Main Engineering decks, their commands stay in the side bar.
+
 ## 1.0.0
 - First release as a Home Assistant App, under the OpsDeck name.
 - Opens in the Home Assistant sidebar and signs in with your Home Assistant login: no token to copy.
