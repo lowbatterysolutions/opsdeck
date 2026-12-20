@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+- Standby dimming for wall panels: after a quiet spell (2, 5, 10 or 30 minutes; default 5) the screen fades to dark with a small drifting clock and stardate, to help prevent screen burn. Tap to wake; the waking tap never presses anything underneath.
+- Red Alert, Yellow Alert, doorbell hails and (optionally) motion wake the screen automatically.
+- Pixel shift: the whole display moves a few pixels every few minutes so fixed bars don't burn in.
+- Settings in Config → Standby dimming: delay, darkness (Dim, Dark, Near black), drifting clock, pixel shift, wake on motion, and a Test button.
+
 ## 1.2.0
 - Rebuilt doorbell hail: live doorbell video right in the hail (snapshots until it connects), the time of the ring, and buttons for Open channel (sound on), On screen (camera panel), Red alert and Close channel. The feed stops when the hail closes.
 - New "Test doorbell" button in Config to try the hail.

@@ -96,6 +96,14 @@ body.editing .tile.hid{display:flex}
 .sndt td{background:#111;padding:.35rem .5rem;color:var(--c5);vertical-align:middle}
 .sndt td:first-child{border-radius:1rem 0 0 1rem;padding-left:1rem}.sndt td:last-child{border-radius:0 1rem 1rem 0}
 .sndt td.tng{color:#99a;font-size:.8rem}.sndt td.act{white-space:nowrap;text-align:right}.sndt td.act .pill{margin:0 0 0 .2rem}
+#standby{position:fixed;inset:0;z-index:9000;background:#000;opacity:0;pointer-events:none;transition:opacity 2.5s ease;cursor:none}
+#standby.on{pointer-events:auto}
+#standby .sbx{position:absolute;transition:left 3s ease,top 3s ease,opacity 1.5s;color:#79bcff;text-align:left;font-weight:700;letter-spacing:.02em;white-space:nowrap;opacity:.55}
+#standby .sbx .t{font-size:clamp(2.4rem,9vw,6rem);line-height:1;color:#e9dfd0;opacity:.6}
+#standby .sbx .d{font-size:clamp(.8rem,2vw,1.2rem);margin-top:.3rem}
+#standby .sbx .h{display:flex;align-items:center;gap:.35rem;margin-bottom:.35rem}
+#standby .sbx .h i{width:1rem;height:.7rem;background:#e9dfd0;opacity:.5}#standby .sbx .h b{opacity:.6}#standby .sbx .h em{width:6rem;height:.7rem;background:#e9dfd0;opacity:.35}
+body.shift .frame{transform:translate(var(--sx,0),var(--sy,0));transition:transform 4s ease}
 .sndt tr.dim td{opacity:.55}.sndt select{max-width:100%}
 .spbox{border:2px solid var(--c3);border-radius:1rem;padding:.6rem;margin:.5rem 0}
 .sndt td b{word-break:break-all}
@@ -848,6 +856,34 @@ let wakeLock=null;
 async function applyWake(){ try{ if(cfg.keepAwake&&'wakeLock' in navigator&&document.visibilityState==='visible'){ if(!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})} }
   else if(!cfg.keepAwake&&wakeLock){await wakeLock.release();wakeLock=null} }catch(e){} }
 document.addEventListener('visibilitychange',applyWake); document.addEventListener('click',applyWake,{capture:true});
+/* ---- Standby dimmer: after a quiet spell the screen fades to near-black with a slowly drifting clock,
+   so nothing stays lit in the same place (helps prevent screen burn on a wall panel). A tap wakes it;
+   alerts and hails wake it automatically. A web page can't turn the backlight down, so this darkens the picture. ---- */
+let lastAct=Date.now(), sbOn=false, sbMove=null;
+function sbEl(){let el=document.getElementById('standby');
+  if(!el){el=document.createElement('div');el.id='standby';el.innerHTML='<div class="sbx"><div class="h"><i></i><b>STANDBY</b><em></em></div><div class="t"></div><div class="d"></div></div>';
+    document.body.appendChild(el);
+    el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();wakeScreen()});
+    el.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()})}
+  return el}
+function sbTick(){const el=document.getElementById('standby');if(!el||!sbOn)return;const n=new Date(),y=n.getFullYear(),f=(n-new Date(y,0,1))/(864e5*365.25);
+  el.querySelector('.t').textContent=n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  el.querySelector('.d').textContent='STARDATE '+(1000*(y-2000)+1000*f).toFixed(1)+' · '+n.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'}).toUpperCase()}
+function sbDrift(){const el=document.getElementById('standby');if(!el)return;const x=el.querySelector('.sbx');
+  const w=Math.max(0,innerWidth-x.offsetWidth-20),h=Math.max(0,innerHeight-x.offsetHeight-20);
+  x.style.left=(10+Math.random()*w)+'px';x.style.top=(10+Math.random()*h)+'px'}
+const dimMins=()=>cfg.dimAfter??5;
+function standby(){ if(sbOn||!dimMins())return; sbOn=true; const el=sbEl();
+  el.querySelector('.sbx').style.display=cfg.dimClock===false?'none':'';
+  sbTick(); sbDrift(); el.classList.add('on'); el.style.opacity=String((cfg.dimLevel||85)/100);
+  clearInterval(sbMove); sbMove=setInterval(()=>{sbTick();sbDrift()},45000) }
+function wakeScreen(){ lastAct=Date.now(); if(!sbOn)return; sbOn=false; clearInterval(sbMove);
+  const el=document.getElementById('standby'); if(el){el.style.transition='opacity .35s ease';el.style.opacity='0';el.classList.remove('on');setTimeout(()=>el.style.transition='',400)} }
+['pointerdown','keydown','wheel','touchstart'].forEach(ev=>window.addEventListener(ev,()=>{if(!sbOn)lastAct=Date.now()},{capture:true,passive:true}));
+setInterval(()=>{ if(!sbOn&&dimMins()&&!alerting&&!yellow&&Date.now()-lastAct>dimMins()*60000)standby(); if(sbOn)sbTick();
+  // pixel shift: nudge the whole display a few pixels every few minutes so fixed bars don't sit on the same pixels
+  if(cfg.pixelShift!==false){document.body.classList.add('shift'); if(Date.now()%300000<15000){const r=()=>Math.round(Math.random()*6-3)+'px';document.body.style.setProperty('--sx',r());document.body.style.setProperty('--sy',r())}}
+  else{document.body.classList.remove('shift')} },15000);
 function linkStatus(msg){const el=document.getElementById('linkChip');if(!el)return;el.textContent=msg||'';el.classList.toggle('hidden',!msg)}
 window.addEventListener('online',()=>{ if(adapter===HA&&!HA.live&&!HA.closing){HA.retryIn=300;HA.retry()} });
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&adapter===HA&&HA.ws&&!HA.closing){
@@ -980,6 +1016,7 @@ let view='login', group='ALL', editing=false, chosen='', alerting=false, alertTi
 let yellow=false, prevView='dash', alertSrc=null;
 function stopAlertSound(){clearInterval(alertTimer);if(alertSrc){try{alertSrc.stop()}catch(e){} alertSrc=null}}
 function setAlert(on){            // RED ALERT: klaxon, red lights, tactical display
+  wakeScreen();
   stopAlertSound();
   if(on){ if(!alerting&&view!=='tactical')prevView=view==='cfg'||view==='comms'?'dash':view; alerting=true; yellow=false; closePanel();
     if(custom.alert) alertSrc=playCustom('alert',true);
@@ -989,6 +1026,7 @@ function setAlert(on){            // RED ALERT: klaxon, red lights, tactical dis
   render();
 }
 function setYellow(on){           // YELLOW ALERT: amber lights pulse slowly, no klaxon
+  wakeScreen();
   stopAlertSound();
   if(on){ if(alerting){alerting=false; if(view==='tactical')view=prevView||'dash'} yellow=true; beep('yellow'); if(!custom.yellow)setTimeout(()=>yellow&&beep('yellow'),900); alertLightsOn('yellow') }
   else { yellow=false; beep('stand'); alertLightsOff() }
@@ -1362,7 +1400,7 @@ let contactLog=store.get('lcars.log',[]), unreadComms=0;
 function logContact(kind,label,msg){ contactLog.unshift({t:Date.now(),kind,label:String(label||''),msg:String(msg||'').slice(0,280)}); contactLog=contactLog.slice(0,40);
   store.set('lcars.log',contactLog); if(view!=='comms'&&kind!=='sent'){unreadComms++;renderSide()} if(view==='comms')renderComms(); if(view==='tactical')renderTactical() }
 function incoming(kind,label,camId,msg,title){
-  logContact(kind==='ding'?'doorbell':kind,label,msg);
+  logContact(kind==='ding'?'doorbell':kind,label,msg); if(kind!=='motion'||cfg.dimWakeMotion!==false)wakeScreen();
   if(kind!=='message'&&Date.now()-lastAlert<4000)return; lastAlert=Date.now();
   if(kind==='motion'){ beep('nav');
     const t=document.createElement('div');t.className='toast';
@@ -2039,6 +2077,14 @@ function renderCfg(){
       <p class="note">${adapter===HA?'Sends a test "lcars_hail" event through Home Assistant — every screen running the app shows it.':'Shows a sample hail here (connect to Home Assistant to test the real route).'}</p></div>
     <div><p class="note">Wall panel</p><button class="pill ${cfg.keepAwake?'on':''}" id="cWake">Keep screen awake: ${cfg.keepAwake?'On':'Off'}</button>
       <p class="note">${'wakeLock' in navigator?'Stops this screen going to sleep while the app is open (use on a wall tablet; it uses more battery).':'This browser can\'t keep the screen awake — use the tablet\'s own settings or a kiosk app.'}</p></div>
+    <div><p class="note">Standby dimming (screen-burn protection)</p>
+      <div class="swatches">${[[0,'Off'],[2,'2 min'],[5,'5 min'],[10,'10 min'],[30,'30 min']].map(([v,n])=>`<button class="pill sm ${(cfg.dimAfter??5)===v?'on':''}" data-dimafter="${v}">${n}</button>`).join('')}</div>
+      <div class="swatches" style="margin-top:.3rem">${[[60,'Dim'],[85,'Dark'],[97,'Near black']].map(([v,n])=>`<button class="pill sm ${(cfg.dimLevel||85)===v?'on':''}" data-dimlevel="${v}">${n}</button>`).join('')}</div>
+      <div class="row" style="margin-top:.3rem"><button class="pill sm ${cfg.dimClock!==false?'on':''}" id="cDimClock">Drifting clock: ${cfg.dimClock!==false?'On':'Off'}</button>
+        <button class="pill sm ${cfg.pixelShift!==false?'on':''}" id="cShift">Pixel shift: ${cfg.pixelShift!==false?'On':'Off'}</button>
+        <button class="pill sm ${cfg.dimWakeMotion!==false?'on':''}" id="cDimMot">Wake on motion: ${cfg.dimWakeMotion!==false?'On':'Off'}</button>
+        <button class="pill sm" id="cDimTest">Test</button></div>
+      <p class="note">After the chosen time with no taps, the screen fades to dark with a small clock that moves around. Tap to wake. Red/Yellow Alert and doorbell hails wake it straight away. Pixel shift nudges the whole display a few pixels now and then. A web page can't lower the backlight itself; for that use the tablet's auto-brightness or the kiosk app's screensaver brightness.</p></div>
     <div><p class="note">Button size</p><div class="swatches">${[['compact','Compact'],['standard','Standard'],['large','Large']].map(([k,n])=>`<button class="pill ${(cfg.size||'compact')===k?'on':''}" data-size="${k}">${n}</button>`).join('')}</div>
       <p class="note">Compact fits the most on a screen; Large is easier to tap on a wall tablet.</p></div>
     <div><p class="note">Red Alert lights — rooms whose lights flash red (colour bulbs, or the room's "all lights" group)</p>
@@ -2125,6 +2171,12 @@ function renderCfg(){
   $('#cVR').onclick=()=>{cfg.voiceReply=cfg.voiceReply===false;saveCfg();beep('tap');renderCfg()};
   if($('#cRep'))$('#cRep').onchange=e=>{cfg.repList=e.target.value;saveCfg();repItems=null;beep('tap')};
   $('#cWake').onclick=()=>{cfg.keepAwake=!cfg.keepAwake;saveCfg();beep('tap');applyWake();renderCfg()};
+  $('#main').querySelectorAll('[data-dimafter]').forEach(b=>b.onclick=()=>{cfg.dimAfter=+b.dataset.dimafter;saveCfg();beep('tap');renderCfg()});
+  $('#main').querySelectorAll('[data-dimlevel]').forEach(b=>b.onclick=()=>{cfg.dimLevel=+b.dataset.dimlevel;saveCfg();beep('tap');renderCfg()});
+  $('#cDimClock').onclick=()=>{cfg.dimClock=cfg.dimClock===false;saveCfg();beep('tap');renderCfg()};
+  $('#cShift').onclick=()=>{cfg.pixelShift=cfg.pixelShift===false;saveCfg();beep('tap');if(cfg.pixelShift===false){document.body.style.setProperty('--sx','0');document.body.style.setProperty('--sy','0')}renderCfg()};
+  $('#cDimMot').onclick=()=>{cfg.dimWakeMotion=cfg.dimWakeMotion===false;saveCfg();beep('tap');renderCfg()};
+  $('#cDimTest').onclick=()=>{beep('tap');const a=cfg.dimAfter;cfg.dimAfter=dimMins()||5;setTimeout(()=>{standby();cfg.dimAfter=a},300)};
   $('#cPsH').onclick=()=>{cfg.psHideSensors=cfg.psHideSensors===false;saveCfg();beep('tap');renderCfg()};
   $('#cSun').onclick=()=>{cfg.sunFc=cfg.sunFc===false;saveCfg();beep('tap');renderCfg()};
   $('#cGrpH').onclick=()=>{cfg.groupHide=cfg.groupHide===false;saveCfg();beep('tap');renderCfg()};
@@ -2248,7 +2300,7 @@ async function haSession(){
 }
 
 /* ---- Self-update: when served from Home Assistant, check for a newer copy of this page and reload into it (beats Safari's cache) ---- */
-const BUILD='1.2.0';
+const BUILD='1.2.1';
 function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
