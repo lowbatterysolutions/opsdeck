@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.2
+- Choosing a deck now plays the same sound as opening a device's controls (the "Open controls" sound, input_ok_1_clean.mp3 or panel.mp3 in your sounds folder).
+
 ## 1.2.1
 - Standby dimming for wall panels: after a quiet spell (2, 5, 10 or 30 minutes; default 5) the screen fades to dark with a small drifting clock and stardate, to help prevent screen burn. Tap to wake; the waking tap never presses anything underneath.
 - Red Alert, Yellow Alert, doorbell hails and (optionally) motion wake the screen automatically.

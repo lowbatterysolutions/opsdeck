@@ -1277,7 +1277,7 @@ function renderSide(){
     `<button class="btn comms ${view==='comms'?'on':''}" id="bComms">Comms${unreadComms?' ·'+unreadComms:''}</button>`+
     shownDecks().map((dk,i)=>`<button style="--dc:${DECK_TONES[i%DECK_TONES.length]}" class="btn deck ${roomsIn(dk).length?'':'empty'} ${selDeck===dk&&group==='ALL'&&view==='dash'?'on':''}" data-deck="${esc(dk)}">${deckLabel(dk)}</button>`).join('')+
     `<div class="spacer"></div></div><div class="sfix">${fix.join('')}</div>`;
-  s.querySelectorAll('[data-deck]').forEach(b=>b.onclick=()=>{beep('nav');closePanel();selDeck=b.dataset.deck||null;group='ALL';view='dash';render()});
+  s.querySelectorAll('[data-deck]').forEach(b=>b.onclick=()=>{beep('panel');closePanel();selDeck=b.dataset.deck||null;group='ALL';view='dash';render()});
   s.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{beep('tap');closePanel();group=b.dataset.g;view='dash';render()});
   wireCmds(s);
   $('#bTac').onclick=()=>{beep('panel');closePanel();view='tactical';render()};
@@ -2300,7 +2300,7 @@ async function haSession(){
 }
 
 /* ---- Self-update: when served from Home Assistant, check for a newer copy of this page and reload into it (beats Safari's cache) ---- */
-const BUILD='1.2.1';
+const BUILD='1.2.2';
 function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
