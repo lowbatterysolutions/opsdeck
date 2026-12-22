@@ -1506,6 +1506,16 @@ const ENERGY_UNITS={Wh:1e-3,kWh:1,MWh:1000};
 function autoEnergy(){
   const sens=devices.filter(d=>d.kind==='sensor'), used=new Set(), out={};
   for(const [k,,re,ty] of ENERGY_ROLES){
+    if(k==='load'){ // house consumption: prefer the inverter's own load reading (e.g. FoxESS "Load Power") over plugs or EPS outputs
+      const plat=id=>adapter&&adapter.plat?adapter.plat[id]:null, sp=out.solar?plat(out.solar):null;
+      let best=null,bs=-1;
+      for(const d of sens){ if(used.has(d.id)||POWER_UNITS[d.unit]==null)continue; const t=d.name+' '+d.id; if(!re.test(t))continue;
+        let sc=0;
+        if(/loads?.?power|house.?(load|power|consumption)|home.?(load|power|consumption)|consumption.?power/i.test(t))sc+=4;
+        if(sp&&plat(d.id)===sp)sc+=4;
+        if(/eps|backup|plug|socket|outlet|switch|appliance|tv|fridge|washer|dryer|kettle|charger|ev|today|daily|total|energy/i.test(t))sc-=6;
+        if(sc>bs){bs=sc;best=d} }
+      if(best&&bs>=0){out.load=best.id;used.add(best.id)} continue }
     if(k==='soc'){ // home battery: many devices report a "battery %" (thermometers, remotes, phones), so score candidates
       const plat=id=>adapter&&adapter.plat?adapter.plat[id]:null, sp=out.solar?plat(out.solar):null;
       let best=null,bs=-1;
@@ -2311,7 +2321,7 @@ async function haSession(){
 }
 
 /* ---- Self-update: when served from Home Assistant, check for a newer copy of this page and reload into it (beats Safari's cache) ---- */
-const BUILD='1.2.3';
+const BUILD='1.2.4';
 function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{

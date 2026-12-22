@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.4
+- Power Systems' House reading now prefers the inverter's own load sensor (for example FoxESS "Load Power", from the same integration as your solar) over smart plugs, EPS/backup outputs and energy totals.
+
 ## 1.2.3
 - Power Systems picks the home battery's charge (for example FoxESS "Bat SoC") instead of a gadget's battery level such as a thermometer, remote or phone. It prefers state-of-charge sensors from the same integration as your solar.
 - You can still choose any sensor yourself in Config → Power Systems sensors → Battery.
