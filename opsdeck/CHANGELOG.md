@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.6
+- Pick lists fixed on older iPad Safari: dark console pads with peach text and blue readings (TNG colours), no more white tiles or overlapping text. The selected item is lit with an orange lamp.
+- Pick lists use the simple keystroke beep when opening, choosing and closing.
+- Console buttons have a fallback colour for browsers that don't support colour mixing.
+
 ## 1.2.5
 - All drop-down menus are replaced by LCARS pick lists: a big button opens a full-screen list with large tap targets, a search box for long lists, and Close (or tap outside).
 - Power Systems sensor lists show each sensor's live reading and entity ID, only list sensors of the right kind first (power, % or energy), and put likely matches at the top.
