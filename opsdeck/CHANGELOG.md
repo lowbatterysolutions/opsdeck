@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3
+- Power Systems picks the home battery's charge (for example FoxESS "Bat SoC") instead of a gadget's battery level such as a thermometer, remote or phone. It prefers state-of-charge sensors from the same integration as your solar.
+- You can still choose any sensor yourself in Config → Power Systems sensors → Battery.
+
 ## 1.2.2
 - Choosing a deck now plays the same sound as opening a device's controls (the "Open controls" sound, input_ok_1_clean.mp3 or panel.mp3 in your sounds folder).
 

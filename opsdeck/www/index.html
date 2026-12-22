@@ -1506,6 +1506,17 @@ const ENERGY_UNITS={Wh:1e-3,kWh:1,MWh:1000};
 function autoEnergy(){
   const sens=devices.filter(d=>d.kind==='sensor'), used=new Set(), out={};
   for(const [k,,re,ty] of ENERGY_ROLES){
+    if(k==='soc'){ // home battery: many devices report a "battery %" (thermometers, remotes, phones), so score candidates
+      const plat=id=>adapter&&adapter.plat?adapter.plat[id]:null, sp=out.solar?plat(out.solar):null;
+      let best=null,bs=-1;
+      for(const d of sens){ if(used.has(d.id)||d.unit!=='%')continue; const t=d.name+' '+d.id; if(!re.test(t))continue;
+        let sc=0;
+        if(/\bsoc\b|_soc|state.?of.?charge/i.test(t))sc+=5;
+        if(sp&&plat(d.id)===sp)sc+=4;
+        if(/inverter|storage|bms|powerwall|house.?batt|home.?batt|fox|givenergy|solax|growatt|sungrow|victron|solis|tesla.?power/i.test(t))sc+=3;
+        if(/temp|humid|thermo|door|window|motion|occupan|remote|button|switch|dimmer|phone|ipad|iphone|watch|lock|ring|doorbell|camera|bulb|light|tag|key.?fob|leak|smoke|contact|sensor_battery|battery_level|device/i.test(t))sc-=6;
+        if(sc>bs){bs=sc;best=d} }
+      if(best&&bs>=0){out.soc=best.id;used.add(best.id)} continue }
     const pick=sens.find(d=>!used.has(d.id)&&(ty==='%'?d.unit==='%':ty==='e'?ENERGY_UNITS[d.unit]!=null:POWER_UNITS[d.unit]!=null)&&re.test(d.name+' '+d.id)&&!(k==='gridIn'&&/feed|export/i.test(d.name+d.id)));
     if(pick){out[k]=pick.id;used.add(pick.id)}
   }
@@ -2300,7 +2311,7 @@ async function haSession(){
 }
 
 /* ---- Self-update: when served from Home Assistant, check for a newer copy of this page and reload into it (beats Safari's cache) ---- */
-const BUILD='1.2.2';
+const BUILD='1.2.3';
 function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
