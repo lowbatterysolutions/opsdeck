@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.5
+- All drop-down menus are replaced by LCARS pick lists: a big button opens a full-screen list with large tap targets, a search box for long lists, and Close (or tap outside).
+- Power Systems sensor lists show each sensor's live reading and entity ID, only list sensors of the right kind first (power, % or energy), and put likely matches at the top.
+
 ## 1.2.4
 - Power Systems' House reading now prefers the inverter's own load sensor (for example FoxESS "Load Power", from the same integration as your solar) over smart plugs, EPS/backup outputs and energy totals.
 

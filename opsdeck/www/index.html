@@ -96,6 +96,22 @@ body.editing .tile.hid{display:flex}
 .sndt td{background:#111;padding:.35rem .5rem;color:var(--c5);vertical-align:middle}
 .sndt td:first-child{border-radius:1rem 0 0 1rem;padding-left:1rem}.sndt td:last-child{border-radius:0 1rem 1rem 0}
 .sndt td.tng{color:#99a;font-size:.8rem}.sndt td.act{white-space:nowrap;text-align:right}.sndt td.act .pill{margin:0 0 0 .2rem}
+/* LCARS pick list (replaces browser dropdowns) */
+select.lcsel{display:none!important}
+.lcpickbtn{display:inline-flex;align-items:center;justify-content:space-between;gap:.6rem;min-width:9rem;max-width:100%;background:#111;color:var(--c5);border:2px solid var(--c3);border-radius:1rem;padding:.35rem .5rem .35rem .9rem;font:inherit;text-align:left;cursor:pointer}
+.lcpickbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lcpickbtn b{background:var(--c3);color:#000;border-radius:.6rem;padding:0 .45rem;font-size:.8rem}
+#lcpick{position:fixed;inset:0;z-index:8000;background:rgba(0,0,0,.88);display:flex;align-items:flex-start;justify-content:center;padding:max(1rem,env(safe-area-inset-top)) .8rem 1rem}
+#lcpick .pk{width:min(46rem,100%);max-height:100%;display:flex;flex-direction:column;background:#000;border:3px solid #2e2924;border-radius:1rem;padding:.7rem}
+#lcpick .pkh{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.4rem;margin-bottom:.5rem}
+#lcpick .pkh i{width:1.1rem;height:.85rem;background:#e9dfd0}#lcpick .pkh span{color:#79bcff;font-weight:700;font-size:1.25rem;letter-spacing:.02em}
+#lcpick .pkh button{background:var(--c4,#c66);color:#000;border:0;border-radius:1rem;padding:.35rem 1rem;font:inherit;cursor:pointer}
+#lcpick input{margin-bottom:.5rem}
+#lcpick .pkl{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.3rem;-webkit-overflow-scrolling:touch}
+#lcpick .pko{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;text-align:left;background:color-mix(in srgb,#ffe7a6 20%,#0c0c0c);color:#ffe7a6;border:0;border-radius:.35rem;padding:.55rem .7rem;min-height:3rem;font:inherit;cursor:pointer}
+#lcpick .pko small{color:#79bcff;font-size:.78rem;letter-spacing:.02em}
+#lcpick .pko.sel{background:#ffe7a6;color:#000}#lcpick .pko.sel small{color:#000}
+#lcpick .pko.grp{grid-column:1/-1;background:none;color:var(--c3);min-height:0;padding:.3rem .2rem 0;font-size:.8rem;cursor:default}
+#lcpick .pke{color:#99a;padding:.5rem}
 #standby{position:fixed;inset:0;z-index:9000;background:#000;opacity:0;pointer-events:none;transition:opacity 2.5s ease;cursor:none}
 #standby.on{pointer-events:auto}
 #standby .sbx{position:absolute;transition:left 3s ease,top 3s ease,opacity 1.5s;color:#79bcff;text-align:left;font-weight:700;letter-spacing:.02em;white-space:nowrap;opacity:.55}
@@ -856,6 +872,28 @@ let wakeLock=null;
 async function applyWake(){ try{ if(cfg.keepAwake&&'wakeLock' in navigator&&document.visibilityState==='visible'){ if(!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})} }
   else if(!cfg.keepAwake&&wakeLock){await wakeLock.release();wakeLock=null} }catch(e){} }
 document.addEventListener('visibilitychange',applyWake); document.addEventListener('click',applyWake,{capture:true});
+/* ---- LCARS pick lists: every <select> gets a big button that opens a full-screen list with search.
+   The hidden <select> keeps working underneath, so existing change handlers are untouched. ---- */
+function lcEnhance(root){ (root||document).querySelectorAll('select:not(.lcsel)').forEach(sel=>{
+  sel.classList.add('lcsel'); const b=document.createElement('button'); b.type='button'; b.className='lcpickbtn';
+  const upd=()=>{const o=sel.options[sel.selectedIndex]; b.innerHTML=`<span>${esc(o?(o.dataset.short||o.text):'—')}</span><b>▾</b>`};
+  upd(); sel.addEventListener('change',upd); b.onclick=()=>lcPick(sel,upd); sel.after(b) }) }
+function lcPick(sel,upd){
+  beep('panel'); const row=sel.closest('.deckrow,tr,div'); const title=sel.getAttribute('aria-label')||sel.dataset.title||(row&&row.querySelector('span,td')?row.querySelector('span,td').textContent:'Choose');
+  const opts=[...sel.options].map((o,i)=>({i,t:o.text,sub:o.dataset.sub||'',grp:o.dataset.grp||'',sel:i===sel.selectedIndex}));
+  const el=document.createElement('div'); el.id='lcpick';
+  el.innerHTML=`<div class="pk"><div class="pkh"><i></i><span>${esc(title.replace(/\s+/g,' ').trim())}</span><button type="button" data-x>Close</button></div>
+    ${opts.length>10?'<input type="search" placeholder="Search…" autocomplete="off">':''}<div class="pkl"></div></div>`;
+  document.body.appendChild(el); const L2=el.querySelector('.pkl'), q=el.querySelector('input');
+  const draw=()=>{const f=(q&&q.value||'').toLowerCase(); let last=null, h='';
+    for(const o of opts){ if(f&&!(o.t+' '+o.sub).toLowerCase().includes(f))continue;
+      if(o.grp&&o.grp!==last){h+=`<div class="pko grp">${esc(o.grp)}</div>`;last=o.grp}
+      h+=`<button type="button" class="pko ${o.sel?'sel':''}" data-i="${o.i}">${esc(o.t)}${o.sub?`<small>${esc(o.sub)}</small>`:''}</button>`}
+    L2.innerHTML=h||'<p class="pke">No matches.</p>'; L2.querySelectorAll('[data-i]').forEach(x=>x.onclick=()=>{close();sel.selectedIndex=+x.dataset.i;sel.dispatchEvent(new Event('change',{bubbles:true}));upd()})};
+  const close=()=>{el.remove();document.removeEventListener('keydown',esck)}; const esck=e=>{if(e.key==='Escape'){beep('close');close()}};
+  el.querySelector('[data-x]').onclick=()=>{beep('close');close()}; el.addEventListener('click',e=>{if(e.target===el){beep('close');close()}});
+  document.addEventListener('keydown',esck); if(q)q.oninput=draw; draw(); }
+new MutationObserver(()=>lcEnhance()).observe(document.body||document.documentElement,{childList:true,subtree:true});
 /* ---- Standby dimmer: after a quiet spell the screen fades to near-black with a slowly drifting clock,
    so nothing stays lit in the same place (helps prevent screen burn on a wall panel). A tap wakes it;
    alerts and hails wake it automatically. A web page can't turn the backlight down, so this darkens the picture. ---- */
@@ -2088,7 +2126,14 @@ function renderCfg(){
         return ENERGY_ROLES.map(([k,label])=>`<div class="deckrow"><span>${label}</span><select data-erole="${k}">
           <option value="" ${!m[k]?'selected':''}>Auto${a[k]?' ('+esc(nm(devices.find(d=>d.id===a[k])))+')':' (none found)'}</option>
           <option value="none" ${m[k]==='none'?'selected':''}>Not used</option>
-          ${sens.map(d=>`<option value="${esc(d.id)}" ${m[k]===d.id?'selected':''}>${esc(nm(d))} (${esc(d.unit)})</option>`).join('')}</select></div>`).join('')})()}</div>
+          ${(()=>{const ty=(ENERGY_ROLES.find(r=>r[0]===k)||[])[3], re=(ENERGY_ROLES.find(r=>r[0]===k)||[])[2];
+            const fits=d=>ty==='%'?d.unit==='%':ty==='e'?ENERGY_UNITS[d.unit]!=null:POWER_UNITS[d.unit]!=null;
+            const plat=id=>adapter&&adapter.plat?adapter.plat[id]:null, sp=a.solar?plat(a.solar):null;
+            const list=sens.filter(fits).map(d=>({d,likely:re&&re.test(d.name+' '+d.id),same:sp&&plat(d.id)===sp}))
+              .sort((x,y)=>(y.likely+y.same)-(x.likely+x.same)||nm(x.d).localeCompare(nm(y.d)));
+            const others=sens.filter(d=>!fits(d)&&d.unit);
+            const o=(d,g)=>`<option value="${esc(d.id)}" data-grp="${g}" data-sub="${esc((d.val==null?'--':d.val)+' '+(d.unit||'')+' · '+d.id)}" ${m[k]===d.id?'selected':''}>${esc(nm(d))}</option>`;
+            return list.map(x=>o(x.d,x.likely||x.same?'Likely matches':'Other '+(ty==='%'?'% sensors':ty==='e'?'energy meters':'power sensors'))).join('')+others.map(d=>o(d,'Everything else')).join('')})()}</select></div>`).join('')})()}</div>
     <div><p class="note">Voice &amp; replicator</p>
       <button class="pill ${cfg.voiceReply!==false?'on':''}" id="cVR">Spoken replies: ${cfg.voiceReply!==false?'On':'Off'}</button>
       ${adapter===HA&&(HA.todos||[]).length>1?`<p class="note">Replicator orders use this list:</p><select id="cRep">${HA.todos.map(t=>`<option value="${esc(t.id)}" ${repListId()===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>`:''}
@@ -2321,7 +2366,7 @@ async function haSession(){
 }
 
 /* ---- Self-update: when served from Home Assistant, check for a newer copy of this page and reload into it (beats Safari's cache) ---- */
-const BUILD='1.2.4';
+const BUILD='1.2.5';
 function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{

@@ -1,5 +1,5 @@
 name: OpsDeck
-version: "1.2.4"
+version: "1.2.5"
 slug: opsdeck
 description: A TNG-style home control panel — lights, heating, solar, cameras, calendar and voice. Unofficial fan project.
 url: https://github.com/lowbatterysolutions/opsdeck
