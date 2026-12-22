@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0
+Power Systems now lines up with the FoxESS app:
+- **Battery** shows charge % plus what it's doing right now: "Discharging 487 W", "Charging 1.2 kW" or "Idle" (new Battery charging / discharging sensors, picked automatically).
+- **House** is worked out as solar + grid import − export + battery discharge − charge when there's no house-load sensor, or when it reads nothing. It's marked "calc.".
+- House never picks grid, battery or solar sensors by mistake.
+- **Today so far** uses your inverter's energy meters, including lifetime totals: today's figure is the rise since midnight. Weekly, monthly and yearly meters are never used.
+- Energy-meter buttons on the decks show **today's kWh** instead of a lifetime total.
+
 ## 1.2.6
 - Pick lists fixed on older iPad Safari: dark console pads with peach text and blue readings (TNG colours), no more white tiles or overlapping text. The selected item is lit with an orange lamp.
 - Pick lists use the simple keystroke beep when opening, choosing and closing.

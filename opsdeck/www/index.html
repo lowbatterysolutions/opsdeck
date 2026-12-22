@@ -1393,11 +1393,13 @@ function devBtn(d){
   if(d.id===panelId&&view==='dash')return `<div class="ipanel ${d.on||d.boost||d.kind==='climate'?'lit':''}" id="ipanel" data-for="${esc(d.id)}"></div>`;
   const hid=isHid(d);
   const cls=d.kind==='sensor'?'sensor':d.kind==='climate'?'climate':d.kind==='camera'?'':(d.on||d.boost?'on':'');
-  const big=d.kind==='climate'?`<span class="big">${d.cur??'--'}°</span>`:d.kind==='sensor'?`<span class="big">${d.val}</span>`:'';
+  const ek=d.kind==='sensor'&&ENERGY_UNITS[d.unit]!=null&&!isDailyMeter(d);
+  const tv=ek?todayKWh(d,(getHist([d.id],24,()=>{if(view==='dash'&&!panelId)renderDash()})||{})[d.id]):null;
+  const big=d.kind==='climate'?`<span class="big">${d.cur??'--'}°</span>`:d.kind==='sensor'?`<span class="big">${ek?(tv==null?'…':tv<10?tv.toFixed(2):tv.toFixed(1)):d.val}</span>`:'';
   const dot=d.kind==='light'&&(d.color||d.ct)&&lightColour(d)?`<i class="cdot" style="background:${lightColour(d)}"></i>`:'';
   const kc='k-'+d.kind, code=`<span class="code">${lcode(d.id)}</span>`;
   if(d.isGroup)return `<button class="dbtn grp ${kc} ${cls} ${hid?'hid':''}" data-dev="${esc(d.id)}">${dot}<span class="gl">All lights</span><span class="dn">${esc(nm(d))}</span><span class="ds">${esc(stateText(d))}</span></button>`;
-  return `<button class="dbtn ${kc} ${cls} ${d.kind==='camera'?'cam':''} ${hid?'hid':''} ${big?'hasbig':''}" data-dev="${esc(d.id)}">${big?'':code}${big}${dot}<span class="dn">${esc(nm(d))}</span><span class="ds">${esc(stateText(d))}</span></button>`;
+  return `<button class="dbtn ${kc} ${cls} ${d.kind==='camera'?'cam':''} ${hid?'hid':''} ${big?'hasbig':''}" data-dev="${esc(d.id)}">${big?'':code}${big}${dot}<span class="dn">${esc(nm(d))}</span><span class="ds">${ek?'kWh today':esc(stateText(d))}</span></button>`;
 }
 /* ============ Cameras ============ */
 function demoFrame(label){ // synthetic camera image for the demo ship
@@ -1539,14 +1541,28 @@ const POWER_UNITS={W:1e-3,kW:1,MW:1000};
 function toKW(d,v=d.val){return POWER_UNITS[d.unit]!=null?v*POWER_UNITS[d.unit]:v}
 const ENERGY_ROLES=[['solar','Solar',/pv|solar|generation/i,'p'],['load','House',/load|house|home|consumption power|usage/i,'p'],
   ['gridIn','Grid import',/grid.*(consum|import)|import|grid power|^grid/i,'p'],['gridOut','Grid export',/feed.?in|export/i,'p'],['soc','Battery',/soc|battery|bat/i,'%'],
-  ['solarDay','Produced today',/^(?=.*(today|daily))(?=.*(pv|solar|generation|production|yield))(?!.*(forecast|estimat))/i,'e'],
-  ['loadDay','Used today',/^(?=.*(today|daily))(?=.*(load|consumption|house|home|usage))(?!.*(grid|forecast))/i,'e'],
-  ['gridInDay','Imported today',/^(?=.*(today|daily))(?=.*(grid.*(consum|import)|import))/i,'e'],
-  ['gridOutDay','Exported today',/^(?=.*(today|daily))(?=.*(feed|export))/i,'e']];
+  ['batChg','Battery charging',/^(?!.*dis)(?=.*(bat|battery))(?=.*charg)/i,'p'],['batDis','Battery discharging',/^(?=.*(bat|battery))(?=.*discharg)/i,'p'],
+  ['solarDay','Produced today',/^(?=.*(pv|solar|generation|production|yield))(?!.*(forecast|estimat|power))/i,'e'],
+  ['loadDay','Used today',/^(?=.*(load|consumption|house|home|usage))(?!.*(grid|forecast|power))/i,'e'],
+  ['gridInDay','Imported today',/^(?=.*(grid.*(consum|import)|import))(?!.*power)/i,'e'],
+  ['gridOutDay','Exported today',/^(?=.*(feed|export))(?!.*power)/i,'e']];
+/* Energy meters: "today" meters reset at midnight; lifetime counters keep rising. Today's figure for either = now minus the lowest reading since midnight. */
+const isPeriodMeter=d=>/week|month|year|annual|weekly|monthly|yearly/i.test(d.name+' '+d.id);
+const isDailyMeter=d=>/today|daily|_day\b|day_/i.test(d.name+' '+d.id);
+function todayKWh(d,pts){ if(!d||!isFinite(+d.val))return null; const k=ENERGY_UNITS[d.unit]??1, cur=(+d.val)*k;
+  if(!pts)return isDailyMeter(d)?cur:null; const t0=new Date().setHours(0,0,0,0);
+  const since=pts.filter(p=>p[0]>=t0&&isFinite(+p[1])).map(p=>(+p[1])*k);
+  if(!since.length)return isDailyMeter(d)?cur:0; const lo=Math.min(...since,cur); return Math.max(0,cur-lo) }
 const ENERGY_UNITS={Wh:1e-3,kWh:1,MWh:1000};
 function autoEnergy(){
   const sens=devices.filter(d=>d.kind==='sensor'), used=new Set(), out={};
   for(const [k,,re,ty] of ENERGY_ROLES){
+    if(ty==='e'){ const plat=id=>adapter&&adapter.plat?adapter.plat[id]:null, sp=out.solar?plat(out.solar):null; let best=null,bs=-99;
+      for(const d of sens){ if(used.has(d.id)||ENERGY_UNITS[d.unit]==null||isPeriodMeter(d))continue; const t=d.name+' '+d.id; if(!re.test(t))continue;
+        if(k==='gridInDay'&&/feed|export/i.test(t))continue;
+        let sc=0; if(isDailyMeter(d))sc+=5; if(sp&&plat(d.id)===sp)sc+=4; if(/plug|socket|switch|appliance|charger|ev\b/i.test(t))sc-=6;
+        if(sc>bs){bs=sc;best=d} }
+      if(best&&bs>=0){out[k]=best.id;used.add(best.id)} continue }
     if(k==='load'){ // house consumption: prefer the inverter's own load reading (e.g. FoxESS "Load Power") over plugs or EPS outputs
       const plat=id=>adapter&&adapter.plat?adapter.plat[id]:null, sp=out.solar?plat(out.solar):null;
       let best=null,bs=-1;
@@ -1554,6 +1570,7 @@ function autoEnergy(){
         let sc=0;
         if(/loads?.?power|house.?(load|power|consumption)|home.?(load|power|consumption)|consumption.?power/i.test(t))sc+=4;
         if(sp&&plat(d.id)===sp)sc+=4;
+        if(/grid|feed|import|export|bat|pv|solar/i.test(t))continue;
         if(/eps|backup|plug|socket|outlet|switch|appliance|tv|fridge|washer|dryer|kettle|charger|ev|today|daily|total|energy/i.test(t))sc-=6;
         if(sc>bs){bs=sc;best=d} }
       if(best&&bs>=0){out.load=best.id;used.add(best.id)} continue }
@@ -1581,16 +1598,22 @@ function powerBlock(){
   const kw=k=>dv(k)?toKW(dv(k)):null, gin=kw('gridIn'), gout=kw('gridOut'), net=gin!=null||gout!=null?(gin||0)-(gout||0):null;
   const tile=(k,label,val,unit,sub)=>`<button class="psread" ${m[k]?`data-dev="${esc(m[k])}"`:'disabled'}><span class="pl">${label}</span><span class="pv">${val==null?'--':val}<small>${unit}</small></span><span class="ps">${sub||''}</span></button>`;
   const fmt=v=>v==null?null:(+v).toFixed(Math.abs(v)<10?2:1);
-  const ids=['solar','load','gridIn','gridOut','soc'].map(k=>m[k]).filter(Boolean);
+  const ids=['solar','load','gridIn','gridOut','soc','batChg','batDis','solarDay','loadDay','gridInDay','gridOutDay'].map(k=>m[k]).filter(Boolean);
   const hist=getHist(ids,24,()=>{if(view==='dash'&&!panelId)renderDash()});
   let chart='<p class="note">Loading 24-hour history…</p>';
   if(hist){const S=[];const add=(k,label,color,axis)=>{const d=dv(k);if(d&&hist[m[k]])S.push({label,color,axis,unit:axis==='r'?'%':'kW',pts:hist[m[k]].map(p=>[p[0],axis==='r'?p[1]:toKW(d,p[1])])})};
     add('solar','Solar','var(--c1)');add('load','House','var(--c3)');add('gridIn','Grid import','var(--c4)');add('gridOut','Grid export','var(--c5)');add('soc','Battery %','var(--c2)','r');
     chart=S.some(s=>s.pts.length)?chartSVG(S,24,{W:Math.round(Math.max(420,Math.min(1300,(($('#main')&&$('#main').clientWidth)||900)-40))),H:200,toggle:true,hidden:cfg.psHidden||[]}):'<p class="note">No history recorded yet — it builds up as Home Assistant collects readings.</p>'}
   return `<div class="psys"><div class="pshead"><span>Power Systems</span><i></i><b>${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</b></div>
-    <div class="psgrid">${tile('solar','Solar',fmt(kw('solar')),'kW','Generating')}${tile('load','House',fmt(kw('load')),'kW','Consumption')}
+    <div class="psgrid">${(()=>{ // house = solar + grid import - export + battery discharge - charge, used when there's no load sensor or it reads nothing
+      const chg=kw('batChg'), dis=kw('batDis'), sol=kw('solar'), parts=[sol,gin,gout,chg,dis];
+      const calc=parts.some(v=>v!=null)?Math.max(0,(sol||0)+(gin||0)-(gout||0)+(dis||0)-(chg||0)):null, ld=kw('load');
+      const useCalc=calc!=null&&(chg!=null||dis!=null)&&(ld==null||(ld<0.02&&calc>0.05));
+      return tile('solar','Solar',fmt(sol),'kW','Generating')+tile('load','House',fmt(useCalc?calc:ld),'kW',useCalc?'Consumption · calc.':'Consumption') })()}
     ${tile(gin!=null?'gridIn':'gridOut','Grid',net==null?null:fmt(Math.abs(net)),'kW',net==null?'':net>0.005?'Importing':net<-0.005?'Exporting':'Idle')}
-    ${tile('soc','Battery',dv('soc')?Math.round(dv('soc').val):null,'%','Charge')}</div>
+    ${(()=>{const chg=kw('batChg'), dis=kw('batDis'); const w=v=>v>=1?v.toFixed(2)+' kW':Math.round(v*1000)+' W';
+      const sub=dis!=null&&dis>0.01?'Discharging '+w(dis):chg!=null&&chg>0.01?'Charging '+w(chg):(chg!=null||dis!=null)?'Idle':'Charge';
+      return tile('soc','Battery',dv('soc')?Math.round(dv('soc').val):null,'%',sub)})()}</div>
     ${dayTotals(m,dv,hist)}
     <div class="chartbox">${chart}</div>${cfg.sunFc!==false?sunBlock():''}</div>`;
 }
@@ -1599,7 +1622,7 @@ function integrateKWh(d,pts){ if(!d||!pts||!pts.length)return null; const t0=new
   for(const p of pts){ if(p[0]<t0){prev=p;continue} if(prev){const a=Math.max(prev[0],t0); e+=Math.max(0,toKW(d,prev[1]))*(p[0]-a)/3600e3} prev=p }
   if(prev){const a=Math.max(prev[0],t0); e+=Math.max(0,toKW(d,prev[1]))*(now-a)/3600e3} return e }
 function dayTotals(m,dv,hist){
-  const get=(dk,pk)=>{ const d=dv(dk); if(d&&isFinite(+d.val))return {v:(+d.val)*(ENERGY_UNITS[d.unit]??1),src:'meter'};
+  const get=(dk,pk)=>{ const d=dv(dk); if(d){const v=todayKWh(d,hist&&hist[m[dk]]); if(v!=null)return {v,src:'meter'}}
     const p=dv(pk); if(p&&hist&&hist[m[pk]]){const v=integrateKWh(p,hist[m[pk]]); if(v!=null)return {v,src:'est'}} return null };
   const sol=get('solarDay','solar'), use=get('loadDay','load'), gin=get('gridInDay','gridIn'), gout=get('gridOutDay','gridOut');
   if(!sol&&!use)return '';
@@ -2369,7 +2392,7 @@ async function haSession(){
 }
 
 /* ---- Self-update: when served from Home Assistant, check for a newer copy of this page and reload into it (beats Safari's cache) ---- */
-const BUILD='1.2.6';
+const BUILD='1.3.0';
 function checkUpdate(){
   if(!/^https?:/.test(location.protocol))return;
   fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
